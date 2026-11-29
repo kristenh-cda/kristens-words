@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { sceneImageUrl, sceneLabel, customSceneImageUrl, CUSTOM_SCENE_TITLES, PLACEHOLDER_DATA_URI } from '@/lib/images';
+import {
+  sceneImageUrl,
+  sceneLabel,
+  customSceneImageUrl,
+  CUSTOM_SCENE_TITLES,
+  PLACEHOLDER_DATA_URI,
+  fallbackSceneImageToPng,
+} from '@/lib/images';
 import { SCENE_TITLES } from '@/data/words';
 import { X, Search, MessageCircle } from 'lucide-react';
 
@@ -129,7 +136,9 @@ export function SceneGrid({ mode, onModeChange, onPickScene, onClose }: Props) {
                     alt={sceneLabel(title)}
                     loading="lazy"
                     decoding="async"
-                    onError={() => handleError(title)}
+                    onError={(event) => {
+                      if (!fallbackSceneImageToPng(event.currentTarget, title)) handleError(title);
+                    }}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   {unavailable && (

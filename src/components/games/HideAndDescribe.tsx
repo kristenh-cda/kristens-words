@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, X, Settings, Eye, EyeOff, Play, Square } from 'lucide-react';
-import { sceneImageUrl } from '@/lib/images';
+import { fallbackSceneImageToPng, sceneImageUrl } from '@/lib/images';
 
 type Player = { name: string; color: string };
 export type { Player };
@@ -292,6 +292,7 @@ export function HideAndDescribe({ title, players, scores, onPlayersChange, onSco
             ref={imgRef}
             src={sceneImageUrl(title)}
             alt=""
+            onError={(event) => fallbackSceneImageToPng(event.currentTarget, title)}
             draggable={false}
             className="max-w-full max-h-full object-contain pointer-events-none"
           />

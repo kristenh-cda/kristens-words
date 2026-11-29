@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, RotateCcw, Check, Minus, ArrowLeft } from 'lucide-react';
-import { sceneImageUrl } from '@/lib/images';
+import { fallbackSceneImageToPng, sceneImageUrl } from '@/lib/images';
 import { useRecorder } from '@/hooks/useRecorder';
 import { RecordingControls } from '@/components/RecordingControls';
 
@@ -132,6 +132,7 @@ export function SceneViewer({ title, onClose, onBack, onCorrect, onTryAgain }: P
           <img
             src={sceneImageUrl(title)}
             alt=""
+            onError={(event) => fallbackSceneImageToPng(event.currentTarget, title)}
             className="max-w-full max-h-full object-contain select-none pointer-events-none"
             draggable={false}
           />

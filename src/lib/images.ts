@@ -182,7 +182,7 @@ const CAPITALIZED_ASSET_WORDS = new Set(['friday', 'thursday', 'tuesday']);
 /**
  * Build the ordered image-resolution plan for a flashcard word.
  *
- * Default stage order:
+ * Speech image stage order:
  *  1. lowercase .svg
  *  2. capitalized .svg
  *  3. lowercase .png
@@ -190,6 +190,7 @@ const CAPITALIZED_ASSET_WORDS = new Set(['friday', 'thursday', 'tuesday']);
  *  5. lowercase .jpg
  *  6. capitalized .jpg
  * Known title-case assets are tried first when their R2 filename is capitalized.
+ * Language image stage order starts with lowercase and capitalized .jpg.
  *  7. Single static placeholder image
  *  8. Static Lucide icon (final safety net)
  */
@@ -203,9 +204,10 @@ export function r2ImagePaths(
   try {
     const sound = soundSegment(category);
     const position = positionSegment(sub, groupId ?? null, category);
+    const preferredExtension = category?.kind === 'language' ? 'jpg' : 'svg';
     return {
-      attempts: buildImageAttempts(safeWord, sound, position),
-      firstUrl: `${R2_BASE}/${sound}/${position}/${lowercaseSlug(safeWord)}.svg`,
+      attempts: buildImageAttempts(safeWord, sound, position, preferredExtension),
+      firstUrl: `${R2_BASE}/${sound}/${position}/${lowercaseSlug(safeWord)}.${preferredExtension}`,
       sound,
       position,
       wordKey: safeWord.trim().toLowerCase(),
@@ -226,20 +228,32 @@ export function r2ImagePaths(
 }
 
 /** Build the ordered image-resolution attempts for a word at a sound/position path. */
-export function buildImageAttempts(word: string, sound: string, position: string): ImageAttempt[] {
+export function buildImageAttempts(
+  word: string,
+  sound: string,
+  position: string,
+  preferredExtension: 'svg' | 'jpg' = 'svg',
+): ImageAttempt[] {
   const base = `${R2_BASE}/${sound}/${position}`;
   const lower = lowercaseSlug(word);
   const cap = capitalizeWord(word);
-  const attempts: ImageAttempt[] = [
+  const svgAttempts: ImageAttempt[] = [
     { stage: 'r2-lower-svg', url: `${base}/${lower}.svg` },
     { stage: 'r2-cap-svg', url: `${base}/${cap}.svg` },
+  ];
+  const pngAttempts: ImageAttempt[] = [
     { stage: 'r2-lower-png', url: `${base}/${lower}.png` },
     { stage: 'r2-cap-png', url: `${base}/${cap}.png` },
+  ];
+  const jpgAttempts: ImageAttempt[] = [
     { stage: 'r2-lower-jpg', url: `${base}/${lower}.jpg` },
     { stage: 'r2-cap-jpg', url: `${base}/${cap}.jpg` },
   ];
+  const attempts = preferredExtension === 'jpg'
+    ? [...jpgAttempts, ...svgAttempts, ...pngAttempts]
+    : [...svgAttempts, ...pngAttempts, ...jpgAttempts];
 
-  if (CAPITALIZED_ASSET_WORDS.has(word.trim().toLowerCase())) {
+  if (preferredExtension === 'svg' && CAPITALIZED_ASSET_WORDS.has(word.trim().toLowerCase())) {
     const capitalizedSvg = attempts.splice(1, 1)[0];
     attempts.unshift(capitalizedSvg);
   }
@@ -267,7 +281,6 @@ const CUSTOM_SCENES_PATH = 'custom%20scenes';
 
 /** Known custom scenes uploaded to the R2 bucket (no directory listing over HTTP). */
 export const CUSTOM_SCENE_TITLES = [
-  'Halloween',
   'Ocean',
   'Space',
   'Jungle',
@@ -279,6 +292,9 @@ export const CUSTOM_SCENE_TITLES = [
   'Camping',
   'Zoo',
   'Beach Day',
+  'Christmas 1',
+  'Christmas 2',
+  'Christmas 3',
 ];
 
 /** Build the Cloudflare R2 URL for a custom scene JPG. Lowercase slug, spaces encoded as %20. */
@@ -287,10 +303,27 @@ export function customSceneImageUrl(title: string): string {
   return `${R2_BASE}/${CUSTOM_SCENES_PATH}/${slug}.jpg`;
 }
 
-/** Build the Cloudflare R2 URL for a picture scene PNG. Spaces are encoded as %20. */
+/** Build the Cloudflare R2 URL for a picture scene JPG. Spaces are encoded as %20. */
 export function sceneImageUrl(title: string): string {
   const slug = title.trim().replace(/\s+/g, '%20');
-  return `${R2_BASE}/${SCENES_PATH}/${slug}.png`;
+  return `${R2_BASE}/${SCENES_PATH}/${slug}.jpg`;
+}
+
+/** Return picture-scene image URLs in preferred-extension order. */
+export function sceneImageCandidates(title: string): string[] {
+  const slug = title.trim().replace(/\s+/g, '%20');
+  return [
+    `${R2_BASE}/${SCENES_PATH}/${slug}.jpg`,
+    `${R2_BASE}/${SCENES_PATH}/${slug}.png`,
+  ];
+}
+
+/** Switch a failed preferred scene image to its legacy PNG fallback once per title. */
+export function fallbackSceneImageToPng(image: HTMLImageElement, title: string): boolean {
+  if (image.dataset.sceneFallbackTitle === title) return false;
+  image.dataset.sceneFallbackTitle = title;
+  image.src = sceneImageCandidates(title)[1];
+  return true;
 }
 
 /** Convert a scene title/filename slug into a clean, human-readable label. */
