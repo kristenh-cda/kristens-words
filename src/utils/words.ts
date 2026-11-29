@@ -422,15 +422,15 @@ export const languageCategories: SoundCategory[] = [
         label: 'Regular Past Tense',
         groups: [
           { id: 'verbs-regular-past-t', label: '/t/', words: ['cracked', 'jumped', 'kicked', 'helped', 'fixed', 'dropped', 'asked', 'attacked', 'picked', 'baked', 'licked', 'barked', 'clapped', 'cooked', 'escaped', 'locked', 'packed', 'shocked', 'peeked', 'skipped', 'snapped', 'zipped', 'walked'] },
-          { id: 'verbs-regular-past-d', label: '/d/', words: [] },
-          { id: 'verbs-regular-past-ed', label: '/ed/', words: [] },
+          { id: 'verbs-regular-past-d', label: '/d/', words: ['played', 'cleaned', 'opened', 'hugged', 'smiled', 'cried', 'snowed', 'spilled', 'climbed', 'called'] },
+          { id: 'verbs-regular-past-ed', label: '/ed/', words: ['painted', 'planted', 'pointed', 'skated', 'folded', 'melted', 'excited'] },
         ],
       },
             {
         id: 'verbs-irregular-past',
         label: 'Irregular Past Tense',
         groups: [
-          { id: 'verbs-irregular-past-early', label: 'Early (3-4yrs)', words: ['ate', 'said', 'did', 'saw', 'came', 'went', 'gave', 'took', 'fell', 'made', 'got', 'broke', 'put', 'cut', 'would'] },
+          { id: 'verbs-irregular-past-early', label: 'Early (3-4yrs)', words: ['ate', 'said', 'did', 'saw', 'came', 'went', 'gave', 'took', 'fell', 'made', 'got', 'broke', 'put', 'cut'] },
           { id: 'verbs-irregular-past-mid', label: 'Mid (4-6yrs)', words: ['rode', 'sang', 'heard', 'wrote', 'drew', 'swam', 'bought', 'drank', 'flew', 'built', 'found', 'began', 'sold', 'drove', 'knew', 'caught', 'became', 'taught', 'brought', 'bit', 'blew', 'forgot', 'lost', 'paid', 'told', 'spoke', 'rang', 'held', 'left', 'thought', 'threw', 'slept', 'woke', 'hid', 'fought', 'swung', 'dug', 'fed', 'met', 'stole'] },
           { id: 'verbs-irregular-past-later', label: 'Later (6-8+yrs)', words: ['bound', 'struck', 'tore', 'stood', 'misled', 'stung', 'understood', 'sank', 'shook', 'froze', 'bled', 'spun', 'shut', 'hurt'] },
         ],
