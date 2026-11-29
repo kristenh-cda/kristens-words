@@ -35,6 +35,11 @@ function subSourceKeys(s: Subcategory): string[] {
 // Display order for vocalic /r/ groups under Medial and Final (bar only —
 // the underlying data order is untouched).
 const VOCALIC_GROUP_ORDER = ['ar', 'or', 'ear', 'air', 'ire', 'er'];
+const HIDDEN_LANGUAGE_CATEGORY_IDS = new Set([
+  'prepositions',
+  'phonological-awareness',
+  'following-directions',
+]);
 
 function sortGroupsForDisplay<T extends { id: string }>(groups: T[] | undefined, subId: string): T[] | undefined {
   if (!groups || (subId !== 'r-medial' && subId !== 'r-final')) return groups;
@@ -66,7 +71,9 @@ export function FilterBar({
   onMultiToggleSub,
   onMultiToggleGroup,
 }: Props) {
-  const allCategories = mode === 'language' ? categoryListFor(mode) : orderedSpeechCategories();
+  const allCategories = mode === 'language'
+    ? categoryListFor(mode).filter((category) => !HIDDEN_LANGUAGE_CATEGORY_IDS.has(category.id))
+    : orderedSpeechCategories();
   const soundCategories = allCategories.filter((c) => c.kind !== 'scene');
   const earlySounds = mode === 'language' ? [] : earlySoundsCategories();
   const cat = allCategories.find((c) => c.id === categoryId);

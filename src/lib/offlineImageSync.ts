@@ -10,7 +10,7 @@ import {
   customSceneImageUrl,
   r2ImageCandidates,
   r2ImagePaths,
-  sceneImageUrl,
+  sceneImageCandidates,
 } from '@/lib/images';
 
 export const OFFLINE_IMAGE_CACHE_NAME = 'kristens-words-images-v1';
@@ -69,7 +69,7 @@ function buildCatalog(): CatalogItem[] {
   }
 
   for (const title of SCENE_TITLES) {
-    add(`Picture scene: ${title}`, [sceneImageUrl(title)]);
+    add(`Picture scene: ${title}`, sceneImageCandidates(title));
   }
   for (const title of CUSTOM_SCENE_TITLES) {
     add(`Custom scene: ${title}`, [customSceneImageUrl(title)]);
