@@ -66,9 +66,9 @@ function positionSegment(sub: Subcategory | undefined | null, groupId: string | 
       const selectedGroup = sub.groups?.find((group) => group.id === groupId);
       const ending = selectedGroup?.label?.replace(/\//g, '').toLowerCase();
       if (ending === 't' || ending === 'd' || ending === 'ed') {
-        return `regular-past-tense/${ending}`;
+        return `regular%20past%20tense/${ending}`;
       }
-      return 'regular-past-tense';
+      return 'regular%20past%20tense';
     }
 
     if (category.kind === 'language' && sub?.label.toLowerCase().includes('irregular past tense')) {
