@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Circle, Move, MoveDiagonal2, PanelLeft, PanelRight, Settings, X } from 'lucide-react';
+import { ArrowDown, Circle, Maximize2, Minimize2, Move, MoveDiagonal2, PanelLeft, PanelRight, Settings, X } from 'lucide-react';
 import './counter.css';
 
 export type CounterMode = 'floating' | 'split-left' | 'split-right';
@@ -94,7 +94,7 @@ export function CounterLauncher({ onLayoutChange }: CounterLauncherProps) {
         setSelectionOpen(false);
         setActive(true);
         setSettingsEditing(Boolean(event.data.openSettings));
-        if (event.data.openSettings) setFullScreenOpen(true);
+        setFullScreenOpen(true);
         const nextMode = active ? mode : 'floating';
         setMode(nextMode);
         onLayoutChange(true, nextMode);
@@ -200,6 +200,8 @@ export function CounterLauncher({ onLayoutChange }: CounterLauncherProps) {
     setFloatingOptionsOpen(false);
     onLayoutChange(true, nextMode);
   };
+
+  const exitFullScreen = () => setFullScreenOpen(false);
 
   const openSettingsFullScreen = () => {
     setFullScreenOpen(true);
@@ -372,6 +374,7 @@ export function CounterLauncher({ onLayoutChange }: CounterLauncherProps) {
                         <button onClick={() => chooseMode('split-left')} aria-label="Split screen left" title="Left sidebar" className="counter-control"><PanelLeft className="h-4 w-4" /></button>
                         <button onClick={() => chooseMode('split-right')} aria-label="Split screen right" title="Right sidebar" className="counter-control"><PanelRight className="h-4 w-4" /></button>
                         <button onClick={() => postToCounter({ source: 'kristens-words', type: 'counter-decrease' })} aria-label="Decrease count" title="Decrease count" className="counter-control"><ArrowDown className="h-4 w-4" /></button>
+                        <button onClick={() => setFullScreenOpen(true)} aria-label="Fullscreen counter" title="Fullscreen" className="counter-control"><Maximize2 className="h-4 w-4" /></button>
                         <button onClick={openSettingsFullScreen} aria-label="Counter settings" title="Settings" className="counter-control"><Settings className="h-4 w-4" /></button>
                         <button onClick={closeCounter} aria-label="Close counter" title="Close counter" className="counter-control"><X className="h-4 w-4" /></button>
                       </div>
@@ -380,6 +383,7 @@ export function CounterLauncher({ onLayoutChange }: CounterLauncherProps) {
                 ) : fullScreenOpen ? (
                   showOptions && (
                     <div className="counter-options-bar counter-options-fullscreen">
+                      <button onClick={exitFullScreen} aria-label="Exit fullscreen" title="Exit fullscreen" className="counter-control"><Minimize2 className="h-4 w-4" /></button>
                       <button onClick={() => chooseMode('floating')} aria-label="Floating mode" title="Floating" className="counter-control"><Circle className="h-4 w-4" /></button>
                       <button onClick={() => chooseMode('split-left')} aria-label="Split screen left" title="Left sidebar" className="counter-control"><PanelLeft className="h-4 w-4" /></button>
                       <button onClick={() => chooseMode('split-right')} aria-label="Split screen right" title="Right sidebar" className="counter-control"><PanelRight className="h-4 w-4" /></button>
@@ -394,6 +398,7 @@ export function CounterLauncher({ onLayoutChange }: CounterLauncherProps) {
                     <button onClick={() => chooseMode('split-left')} aria-label="Split screen left" title="Left sidebar" className="counter-control"><PanelLeft className="h-4 w-4" /></button>
                     <button onClick={() => chooseMode('split-right')} aria-label="Split screen right" title="Right sidebar" className="counter-control"><PanelRight className="h-4 w-4" /></button>
                     <button onClick={() => postToCounter({ source: 'kristens-words', type: 'counter-decrease' })} aria-label="Decrease count" title="Decrease count" className="counter-control"><ArrowDown className="h-4 w-4" /></button>
+                    <button onClick={() => setFullScreenOpen(true)} aria-label="Fullscreen counter" title="Fullscreen" className="counter-control"><Maximize2 className="h-4 w-4" /></button>
                     <button onClick={openSettingsFullScreen} aria-label="Counter settings" title="Settings" className="counter-control"><Settings className="h-4 w-4" /></button>
                     <button onClick={closeCounter} aria-label="Close counter" title="Close counter" className="counter-control"><X className="h-4 w-4" /></button>
                   </div>
