@@ -61,37 +61,26 @@ function thPositionSegment(label: string | undefined | null): string | null {
 }
 
 function positionSegment(sub: Subcategory | undefined | null, groupId: string | null, category?: SoundCategory | null): string {
-  // Inside positionSegment() in src/lib/images.ts:
+  if (category?.id === 'verbs' || category?.label?.toLowerCase() === 'verbs') {
+    if (sub?.id === 'verbs-regular-past') {
+      const selectedGroup = sub.groups?.find((group) => group.id === groupId);
+      const ending = selectedGroup?.label?.replace(/\//g, '').toLowerCase();
+      if (ending === 't' || ending === 'd' || ending === 'ed') {
+        return `regular-past-tense/${ending}`;
+      }
+      return 'regular-past-tense';
+    }
 
-if (category?.id === 'verbs' || category?.label?.toLowerCase() === 'verbs') {
-  const subLabel = (sub?.label ?? '').toLowerCase();
-  const groupLabel = (groupId ?? '').toLowerCase();
-  const subString = `${subLabel} ${groupLabel}`;
-  // ---------------------------------------------------------------------------
-  // SPECIAL CASE: Irregular Past Tense Verbs (Language Category)
-  // Maps age groups ("Early (3-4yrs)", "Mid (4-6yrs)", "Later (6-8+yrs)")
-  // directly to R2 bucket paths: "irregular past tense/early", etc.
-  // ---------------------------------------------------------------------------
-if (category?.kind === 'language' && sub?.label?.toLowerCase()?.includes('irregular past tense')) {
-  if (groupId) {
-    const g = sub.groups?.find((x) => x.id === groupId);
-    const groupLabel = (g?.label ?? groupId ?? '').toLowerCase();
-
-    if (groupLabel.includes('early')) return 'irregular past tense/early';
-    if (groupLabel.includes('mid'))   return 'irregular past tense/mid';
-    if (groupLabel.includes('later')) return 'irregular past tense/later';
+    if (category.kind === 'language' && sub?.label.toLowerCase().includes('irregular past tense')) {
+      if (groupId) {
+        const groupLabel = sub.groups?.find((group) => group.id === groupId)?.label.toLowerCase() ?? groupId.toLowerCase();
+        if (groupLabel.includes('early')) return 'irregular past tense/early';
+        if (groupLabel.includes('mid')) return 'irregular past tense/mid';
+        if (groupLabel.includes('later')) return 'irregular past tense/later';
+      }
+      return 'irregular past tense';
+    }
   }
-  return 'irregular past tense';
-}
-  // Regular Past Tense sound-ending subcategories (/t/, /d/, /id/)
-  if (subString.includes('regular past tense') || sub?.id === 'regular-past-tense') {
-    if (subString.includes('t'))  return 'regular past tense/t';
-    if (subString.includes('d'))  return 'regular past tense/d';
-    if (subString.includes('ed') || subString.includes('ed')) return 'regular past tense/ed';
-    
-    return 'regular past tense'; // Fallback for root folder
-  }
-}
   // Fix pronoun subcategory pathing (e.g. "he / his" -> "he")
 if (category?.id === 'pronouns' || category?.kind === 'language') {
   const subString = `${sub?.id ?? ''} ${sub?.label ?? ''}`.toLowerCase();
