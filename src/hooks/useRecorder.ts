@@ -19,8 +19,6 @@ export type RecorderHook = {
   reset: () => void;
 };
 
-// iOS Safari supports MediaRecorder from 14.3 but only mp4/aac containers in
-// some versions; prefer those before webm.
 const MIME_CANDIDATES = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'];
 
 function pickMimeType(): string | null {
@@ -31,7 +29,7 @@ function pickMimeType(): string | null {
     try {
       if (MediaRecorder.isTypeSupported(type)) return type;
     } catch {
-      // keep looking
+      // Continue with the next browser-supported recording format.
     }
   }
   return null;
@@ -48,24 +46,26 @@ function friendlyMicError(err: unknown): string {
   if (name === 'NotReadableError' || name === 'TrackStartError') {
     return 'The microphone is already in use by another app. Close it and try again.';
   }
-  const msg = err instanceof Error ? err.message : 'Could not access the microphone.';
-  return `Microphone error: ${msg}`;
+  if (!window.isSecureContext && location.hostname !== 'localhost') {
+    return 'Microphone recording requires a secure connection (HTTPS).';
+  }
+  const message = err instanceof Error ? err.message : 'Could not access the microphone.';
+  return `Microphone error: ${message}`;
 }
 
-// 16-bit PCM WAV encoder for the AudioContext fallback used when MediaRecorder
-// is missing or fails on iOS WebKit.
 function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
-  let samples = 0;
-  for (const c of chunks) samples += c.length;
-  const buffer = new ArrayBuffer(44 + samples * 2);
+  const sampleCount = chunks.reduce((count, chunk) => count + chunk.length, 0);
+  const buffer = new ArrayBuffer(44 + sampleCount * 2);
   const view = new DataView(buffer);
-  const writeStr = (offset: number, s: string) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  const writeString = (offset: number, value: string) => {
+    for (let index = 0; index < value.length; index += 1) {
+      view.setUint8(offset + index, value.charCodeAt(index));
+    }
   };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + samples * 2, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + sampleCount * 2, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, 1, true);
@@ -73,16 +73,38 @@ function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
   view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, samples * 2, true);
+  writeString(36, 'data');
+  view.setUint32(40, sampleCount * 2, true);
   let offset = 44;
-  for (const c of chunks) {
-    for (let i = 0; i < c.length; i++, offset += 2) {
-      const s = Math.max(-1, Math.min(1, c[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  for (const chunk of chunks) {
+    for (const sample of chunk) {
+      const clamped = Math.max(-1, Math.min(1, sample));
+      view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+      offset += 2;
     }
   }
   return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function getAudioContextConstructor(): typeof AudioContext | undefined {
+  return window.AudioContext
+    ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+}
+
+function makeWaveform(samples: Float32Array, barCount = 80): number[] {
+  if (samples.length === 0) return [];
+  const peaks: number[] = [];
+  const samplesPerBar = Math.max(1, Math.ceil(samples.length / barCount));
+  for (let start = 0; start < samples.length; start += samplesPerBar) {
+    let peak = 0;
+    const end = Math.min(start + samplesPerBar, samples.length);
+    for (let index = start; index < end; index += 1) {
+      peak = Math.max(peak, Math.abs(samples[index]));
+    }
+    peaks.push(peak);
+  }
+  const maxPeak = Math.max(...peaks);
+  return peaks.map((peak) => (maxPeak > 0 ? Math.max(0.08, peak / maxPeak) : 0));
 }
 
 export function useRecorder(): RecorderHook {
@@ -94,175 +116,47 @@ export function useRecorder(): RecorderHook {
   const [waveform, setWaveform] = useState<number[]>([]);
   const [waveformLoading, setWaveformLoading] = useState(false);
   const [waveformError, setWaveformError] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
-  const waveformRequestRef = useRef(0);
-  const decodedAudioRef = useRef<AudioBuffer | null>(null);
-  const playbackContextRef = useRef<AudioContext | null>(null);
-  const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
-  const playbackGainRef = useRef<GainNode | null>(null);
-  const playbackStartedAtRef = useRef(0);
-  const playbackOffsetRef = useRef(0);
-  const playbackFrameRef = useRef<number | null>(null);
-  const playbackRequestRef = useRef(0);
-  const recordingStartRef = useRef(false);
-  const cancelRecordingStartRef = useRef(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  // AudioContext fallback state
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const processorRef = useRef<ScriptProcessorNode | null>(null);
-  const sourceNodeRef = useRef<MediaStreamAudioSourceNode | null>(null);
-  const pcmChunksRef = useRef<Float32Array[]>([]);
-  const usingFallbackRef = useRef(false);
+  const recordingAttemptRef = useRef(0);
+  const recordingStartRef = useRef(false);
+  const mountedRef = useRef(false);
+  const waveformRequestRef = useRef(0);
+  const fallbackContextRef = useRef<AudioContext | null>(null);
+  const fallbackSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const fallbackProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const fallbackChunksRef = useRef<Float32Array[]>([]);
 
-  const stopBufferPlayback = useCallback((preservePosition: boolean) => {
-    playbackRequestRef.current += 1;
-    if (playbackFrameRef.current !== null) {
-      cancelAnimationFrame(playbackFrameRef.current);
-      playbackFrameRef.current = null;
-    }
-
-    const source = playbackSourceRef.current;
-    const gain = playbackGainRef.current;
-    const context = playbackContextRef.current;
-    if (source && preservePosition && context) {
-      const bufferDuration = decodedAudioRef.current?.duration ?? 0;
-      playbackOffsetRef.current = Math.min(
-        bufferDuration,
-        Math.max(0, context.currentTime - playbackStartedAtRef.current),
-      );
-    } else if (!preservePosition) {
-      playbackOffsetRef.current = 0;
-    }
-
-    playbackSourceRef.current = null;
-    playbackGainRef.current = null;
-    if (source) {
-      source.onended = () => {
-        source.disconnect();
-        gain?.disconnect();
-      };
-      if (context && context.state === 'running' && gain) {
-        const now = context.currentTime;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(gain.gain.value, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.012);
-        try {
-          source.stop(now + 0.013);
-        } catch (err) {
-          console.error('Could not stop the recording playback source.', err);
-          source.disconnect();
-          gain.disconnect();
-        }
-      } else {
-        try {
-          source.stop();
-        } catch (err) {
-          console.error('Could not stop the recording playback source.', err);
-        }
-        source.disconnect();
-        gain?.disconnect();
-      }
-    }
-
-    setIsPlaying(false);
-    if (preservePosition) setCurrentTime(playbackOffsetRef.current);
+  const stopTracks = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
   }, []);
 
-  const playDecodedAudio = useCallback(async (offset: number) => {
-    const buffer = decodedAudioRef.current;
-    if (!buffer) return false;
-    const Ctx: typeof AudioContext | undefined =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return false;
-
-    const requestId = ++playbackRequestRef.current;
-    let context = playbackContextRef.current;
-    try {
-      if (!context || context.state === 'closed') {
-        context = new Ctx();
-        playbackContextRef.current = context;
-      }
-      if (context.state !== 'running') await context.resume();
-      if (requestId !== playbackRequestRef.current) return true;
-
-      const safeOffset = Math.min(Math.max(0, offset), buffer.duration);
-      const source = context.createBufferSource();
-      const gain = context.createGain();
-      source.buffer = buffer;
-      gain.gain.setValueAtTime(0, context.currentTime);
-      gain.gain.linearRampToValueAtTime(1, context.currentTime + 0.01);
-      source.connect(gain);
-      gain.connect(context.destination);
-      playbackSourceRef.current = source;
-      playbackGainRef.current = gain;
-      playbackOffsetRef.current = safeOffset;
-      playbackStartedAtRef.current = context.currentTime - safeOffset;
-
-      source.onended = () => {
-        if (playbackSourceRef.current !== source) return;
-        playbackSourceRef.current = null;
-        playbackGainRef.current = null;
-        source.disconnect();
-        gain.disconnect();
-        if (playbackFrameRef.current !== null) {
-          cancelAnimationFrame(playbackFrameRef.current);
-          playbackFrameRef.current = null;
-        }
-        playbackOffsetRef.current = 0;
-        setCurrentTime(buffer.duration);
-        setIsPlaying(false);
-      };
-      source.start(0, safeOffset);
-      setCurrentTime(safeOffset);
-      setIsPlaying(true);
-
-      const updateProgress = () => {
-        if (playbackSourceRef.current !== source || !playbackContextRef.current) return;
-        setCurrentTime(
-          Math.min(buffer.duration, playbackContextRef.current.currentTime - playbackStartedAtRef.current),
-        );
-        playbackFrameRef.current = requestAnimationFrame(updateProgress);
-      };
-      playbackFrameRef.current = requestAnimationFrame(updateProgress);
-      return true;
-    } catch (err) {
-      if (requestId === playbackRequestRef.current) {
-        setError('Could not play the recording. Please try again.');
-      }
-      console.error('Could not play the decoded recording.', err);
-      return false;
+  const stopFallback = useCallback(async () => {
+    const processor = fallbackProcessorRef.current;
+    const source = fallbackSourceRef.current;
+    const context = fallbackContextRef.current;
+    fallbackProcessorRef.current = null;
+    fallbackSourceRef.current = null;
+    fallbackContextRef.current = null;
+    if (processor) {
+      processor.onaudioprocess = null;
+      processor.disconnect();
     }
-  }, []);
-
-  const ensureAudioElement = useCallback(() => {
-    if (audioElRef.current) return audioElRef.current;
-    const audio = new Audio();
-    audio.onplay = () => setIsPlaying(true);
-    audio.onpause = () => setIsPlaying(false);
-    audio.ontimeupdate = () => setCurrentTime(audio.currentTime);
-    audio.onloadedmetadata = () => {
-      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
-    };
-    audio.onended = () => {
-      setIsPlaying(false);
-      setCurrentTime(Number.isFinite(audio.duration) ? audio.duration : 0);
-    };
-    audioElRef.current = audio;
-    return audio;
+    source?.disconnect();
+    if (context && context.state !== 'closed') await context.close();
   }, []);
 
   const clearAudio = useCallback(() => {
     waveformRequestRef.current += 1;
-    stopBufferPlayback(false);
-    decodedAudioRef.current = null;
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current.removeAttribute('src');
-      audioElRef.current.load();
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
     }
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
@@ -274,256 +168,256 @@ export function useRecorder(): RecorderHook {
     setWaveform([]);
     setWaveformLoading(false);
     setWaveformError(null);
-  }, [stopBufferPlayback]);
+  }, []);
 
-  const generateWaveform = useCallback(async (blob: Blob) => {
+  const generateWaveform = useCallback(async (blob: Blob, attempt: number) => {
     const requestId = ++waveformRequestRef.current;
     setWaveformLoading(true);
+    setWaveformError(null);
     let context: AudioContext | null = null;
     try {
-      const Ctx: typeof AudioContext | undefined =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) throw new Error('Audio waveform decoding is not supported in this browser.');
+      const AudioContextConstructor = getAudioContextConstructor();
+      if (!AudioContextConstructor) throw new Error('Audio waveform decoding is not supported.');
 
-      context = new Ctx();
+      context = new AudioContextConstructor();
       const audioBuffer = await context.decodeAudioData(await blob.arrayBuffer());
-      if (requestId !== waveformRequestRef.current) return;
-      decodedAudioRef.current = audioBuffer;
-      const audioElement = audioElRef.current;
-      if (audioElement && !audioElement.paused) {
-        const offset = Math.min(audioElement.currentTime, audioBuffer.duration);
-        audioElement.pause();
-        playbackOffsetRef.current = offset;
-        void playDecodedAudio(offset);
-      }
-      const samples = audioBuffer.getChannelData(0);
-      const barCount = 80;
-      const samplesPerBar = Math.max(1, Math.ceil(samples.length / barCount));
-      const peaks: number[] = [];
-      for (let start = 0; start < samples.length; start += samplesPerBar) {
-        let peak = 0;
-        const end = Math.min(start + samplesPerBar, samples.length);
-        for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]));
-        peaks.push(peak);
-      }
-      const maxPeak = Math.max(...peaks, 0);
-      const normalized = peaks.map((peak) => (maxPeak > 0 ? Math.max(0.08, peak / maxPeak) : 0));
-      if (requestId === waveformRequestRef.current) {
-        setWaveform(normalized);
-        setDuration(audioBuffer.duration);
-        setWaveformError(null);
-        setWaveformLoading(false);
-      }
-    } catch (err) {
-      if (requestId === waveformRequestRef.current) {
+      if (!mountedRef.current || attempt !== recordingAttemptRef.current || requestId !== waveformRequestRef.current) return;
+      const peaks = makeWaveform(audioBuffer.getChannelData(0));
+      if (peaks.length === 0) throw new Error('The recording contains no audio samples.');
+      setWaveform(peaks);
+      setDuration(audioBuffer.duration);
+      setWaveformError(null);
+    } catch (decodeError) {
+      if (mountedRef.current && attempt === recordingAttemptRef.current && requestId === waveformRequestRef.current) {
+        setWaveform([]);
         setWaveformError('The recording could not be displayed as a waveform in this browser.');
+      }
+      console.error('Could not decode the recording waveform.', decodeError);
+    } finally {
+      if (mountedRef.current && attempt === recordingAttemptRef.current && requestId === waveformRequestRef.current) {
         setWaveformLoading(false);
       }
-      console.error('Could not decode the recording waveform.', err);
-    } finally {
       if (context && context.state !== 'closed') {
-        void context.close().catch((err) => console.error('Could not close the waveform audio context.', err));
+        void context.close().catch((closeError) => console.error('Could not close the waveform audio context.', closeError));
       }
     }
-  }, [playDecodedAudio]);
+  }, []);
 
-  const setAudioSource = useCallback((blob: Blob) => {
-    clearAudio();
-    const url = URL.createObjectURL(blob);
-    audioUrlRef.current = url;
-    const audio = ensureAudioElement();
-    audio.src = url;
-    audio.load();
-    void generateWaveform(blob);
-  }, [clearAudio, ensureAudioElement, generateWaveform]);
-
-  const finishRecording = useCallback((blob: Blob) => {
+  const finishRecording = useCallback((blob: Blob, attempt: number) => {
+    stopTracks();
+    if (!mountedRef.current || attempt !== recordingAttemptRef.current) return;
     if (blob.size === 0) {
       setStatus('idle');
       setError('No audio was recorded. Please try again.');
       return;
     }
-    setAudioSource(blob);
+
+    clearAudio();
+    const url = URL.createObjectURL(blob);
+    audioUrlRef.current = url;
+    const audio = audioRef.current;
+    if (!audio) {
+      setStatus('idle');
+      setError('Audio playback is not available in this browser.');
+      return;
+    }
+    audio.src = url;
+    audio.load();
     setStatus('recorded');
-  }, [setAudioSource]);
+    void generateWaveform(blob, attempt);
+  }, [clearAudio, generateWaveform, stopTracks]);
 
   const reset = useCallback(() => {
+    recordingAttemptRef.current += 1;
+    recordingStartRef.current = false;
+    const recorder = recorderRef.current;
+    recorderRef.current = null;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch (stopError) {
+        console.error('Could not stop the discarded recording.', stopError);
+      }
+    }
+    stopTracks();
+    void stopFallback().catch((stopError) => console.error('Could not stop the recording fallback.', stopError));
+    fallbackChunksRef.current = [];
     setStatus('idle');
     setError(null);
-    chunksRef.current = [];
-    pcmChunksRef.current = [];
     clearAudio();
-  }, [clearAudio]);
+  }, [clearAudio, stopFallback, stopTracks]);
 
   const stopRecording = useCallback(async () => {
-    if (recordingStartRef.current && !mediaRecorderRef.current && !usingFallbackRef.current) {
-      cancelRecordingStartRef.current = true;
+    if (recordingStartRef.current && !recorderRef.current && !fallbackProcessorRef.current) {
+      recordingAttemptRef.current += 1;
+      recordingStartRef.current = false;
+      stopTracks();
+      void stopFallback().catch((stopError) => console.error('Could not cancel the recording audio context.', stopError));
       setStatus('idle');
       return;
     }
 
-    const mr = mediaRecorderRef.current;
-    if (mr && mr.state !== 'inactive') {
+    const attempt = recordingAttemptRef.current;
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
       await new Promise<void>((resolve) => {
         const handleStop = () => resolve();
-        mr.addEventListener('stop', handleStop, { once: true });
+        recorder.addEventListener('stop', handleStop, { once: true });
         try {
-          mr.stop();
-        } catch (err) {
-          mr.removeEventListener('stop', handleStop);
+          recorder.stop();
+        } catch (stopError) {
+          recorder.removeEventListener('stop', handleStop);
           setError('Could not stop the recording. Please try again.');
           resolve();
         }
       });
+      return;
     }
-    if (mediaRecorderRef.current === mr) mediaRecorderRef.current = null;
 
-    if (usingFallbackRef.current) {
-      const processor = processorRef.current;
-      const source = sourceNodeRef.current;
-      const ctx = audioCtxRef.current;
-      if (processor) {
-        processor.onaudioprocess = null;
-        processor.disconnect();
+    if (fallbackProcessorRef.current) {
+      const samples = fallbackChunksRef.current;
+      fallbackChunksRef.current = [];
+      const sampleRate = fallbackContextRef.current?.sampleRate ?? 44100;
+      const blob = samples.length > 0 ? encodeWav(samples, sampleRate) : new Blob();
+      try {
+        await stopFallback();
+      } catch (stopError) {
+        console.error('Could not stop the recording audio context.', stopError);
       }
-      if (source) source.disconnect();
-      processorRef.current = null;
-      sourceNodeRef.current = null;
-      audioCtxRef.current = null;
-      usingFallbackRef.current = false;
-      const sampleRate = ctx?.sampleRate ?? 44100;
-      const hasAudio = pcmChunksRef.current.some((chunk) => chunk.length > 0);
-      const blob = hasAudio ? encodeWav(pcmChunksRef.current, sampleRate) : new Blob();
-      pcmChunksRef.current = [];
-      finishRecording(blob);
-      if (ctx) void ctx.close().catch((err) => console.error('Could not close the recording audio context.', err));
+      stopTracks();
+      finishRecording(blob, attempt);
     }
-
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-  }, [finishRecording]);
+  }, [finishRecording, stopFallback, stopTracks]);
 
   const record = useCallback(async () => {
-    if (
-      recordingStartRef.current ||
-      usingFallbackRef.current ||
-      mediaRecorderRef.current?.state === 'recording'
-    ) return;
+    if (recordingStartRef.current || recorderRef.current?.state === 'recording' || fallbackProcessorRef.current) return;
+
+    const attempt = recordingAttemptRef.current + 1;
+    recordingAttemptRef.current = attempt;
     recordingStartRef.current = true;
-    cancelRecordingStartRef.current = false;
+    fallbackChunksRef.current = [];
     clearAudio();
     setStatus('starting');
     setError(null);
+    const AudioContextConstructor = getAudioContextConstructor();
+    if (AudioContextConstructor) {
+      try {
+        const context = new AudioContextConstructor();
+        fallbackContextRef.current = context;
+        void context.resume().catch(() => {
+          // MediaRecorder may still work if the browser blocks Web Audio startup.
+        });
+      } catch {
+        fallbackContextRef.current = null;
+      }
+    }
+
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Recording is not supported in this browser. Please try Safari or Chrome.');
-        setStatus('idle');
-        return;
+        throw new Error('Recording is not supported in this browser. Please use Safari or Chrome over HTTPS.');
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      if (cancelRecordingStartRef.current) {
+      if (!mountedRef.current || attempt !== recordingAttemptRef.current) {
         stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        setStatus('idle');
         return;
       }
-      chunksRef.current = [];
-      pcmChunksRef.current = [];
+      streamRef.current = stream;
 
-      let started = false;
       if (typeof MediaRecorder !== 'undefined') {
+        let mediaRecorder: MediaRecorder | null = null;
         try {
           const mimeType = pickMimeType();
-          const mr = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-          mr.ondataavailable = (e) => {
-            if (e.data.size > 0) chunksRef.current.push(e.data);
+          const activeRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          mediaRecorder = activeRecorder;
+          const recordingChunks: Blob[] = [];
+          activeRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0 && attempt === recordingAttemptRef.current) {
+              recordingChunks.push(event.data);
+            }
           };
-          mr.addEventListener('stop', () => {
-            const blob = new Blob(chunksRef.current, { type: mr.mimeType || mimeType || 'audio/webm' });
-            chunksRef.current = [];
-            if (mediaRecorderRef.current === mr) mediaRecorderRef.current = null;
-            finishRecording(blob);
-          }, { once: true });
-          mr.onerror = () => setError('Something went wrong while recording. Please try again.');
-          mr.start();
-          mediaRecorderRef.current = mr;
-          usingFallbackRef.current = false;
-          started = true;
-        } catch {
-          // iOS WebKit can throw a MIME/NotSupportedError even when
-          // isTypeSupported reports success — fall through to the AudioContext path.
-          started = false;
-        }
-      }
-
-      if (!started) {
-        const Ctx: typeof AudioContext | undefined =
-          window.AudioContext ??
-          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) {
-          setError('Recording is not supported in this browser.');
-          streamRef.current.getTracks().forEach((t) => t.stop());
-          streamRef.current = null;
+          activeRecorder.onerror = (event) => {
+            if (attempt === recordingAttemptRef.current) {
+              setError('Something went wrong while recording. Please try again.');
+              console.error('MediaRecorder reported a recording error.', event);
+              if (activeRecorder.state !== 'inactive') activeRecorder.stop();
+            }
+          };
+          activeRecorder.onstop = () => {
+            const blob = new Blob(recordingChunks, { type: activeRecorder.mimeType || mimeType || 'audio/webm' });
+            if (recorderRef.current === activeRecorder) recorderRef.current = null;
+            if (attempt !== recordingAttemptRef.current) return;
+            finishRecording(blob, attempt);
+          };
+          activeRecorder.start(250);
+          recorderRef.current = activeRecorder;
+          setStatus('recording');
+          void stopFallback().catch((stopError) => console.error('Could not close the unused recording context.', stopError));
           return;
+        } catch (recorderError) {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            try {
+              mediaRecorder.stop();
+            } catch (stopError) {
+              console.error('Could not stop the unsupported MediaRecorder.', stopError);
+            }
+          }
+          console.warn('MediaRecorder is unavailable; using the local PCM recorder.', recorderError);
         }
-        const ctx = new Ctx();
-        const source = ctx.createMediaStreamSource(stream);
-        const processor = ctx.createScriptProcessor(4096, 1, 1);
-        processor.onaudioprocess = (e) => {
-          pcmChunksRef.current.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-        };
-        source.connect(processor);
-        processor.connect(ctx.destination);
-        audioCtxRef.current = ctx;
-        sourceNodeRef.current = source;
-        processorRef.current = processor;
-        usingFallbackRef.current = true;
       }
 
+      const FallbackAudioContext = getAudioContextConstructor();
+      if (!FallbackAudioContext) {
+        throw new Error('Audio recording is not supported in this browser.');
+      }
+      const context = fallbackContextRef.current ?? new FallbackAudioContext();
+      fallbackContextRef.current = context;
+      await context.resume();
+      if (!mountedRef.current || attempt !== recordingAttemptRef.current) {
+        await stopFallback();
+        stopTracks();
+        return;
+      }
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      processor.onaudioprocess = (event) => {
+        if (attempt !== recordingAttemptRef.current) return;
+        fallbackChunksRef.current.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+        event.outputBuffer.getChannelData(0).fill(0);
+      };
+      source.connect(processor);
+      processor.connect(context.destination);
+      fallbackSourceRef.current = source;
+      fallbackProcessorRef.current = processor;
       setStatus('recording');
-    } catch (err) {
-      if (!cancelRecordingStartRef.current) setError(friendlyMicError(err));
-      setStatus('idle');
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
+    } catch (recordingError) {
+      if (attempt === recordingAttemptRef.current) {
+        setError(friendlyMicError(recordingError));
+        setStatus('idle');
+      }
+      stopTracks();
+      try {
+        await stopFallback();
+      } catch (stopError) {
+        console.error('Could not clean up the failed recording.', stopError);
+      }
     } finally {
-      recordingStartRef.current = false;
-      cancelRecordingStartRef.current = false;
+      if (attempt === recordingAttemptRef.current) recordingStartRef.current = false;
     }
-  }, [clearAudio, finishRecording]);
+  }, [clearAudio, finishRecording, stopFallback, stopTracks]);
 
   const playback = useCallback(() => {
-    if (decodedAudioRef.current) {
-      stopBufferPlayback(false);
-      playbackOffsetRef.current = 0;
-      void playDecodedAudio(0);
-      return;
-    }
-    const audio = audioElRef.current;
-    if (!audio) return;
+    const audio = audioRef.current;
+    if (!audio || !audio.src) return;
     audio.currentTime = 0;
-    void audio.play().catch((err) => {
+    void audio.play().catch((playError) => {
       setError('Could not play the recording. Please try again.');
-      console.error('Could not play the recording.', err);
+      console.error('Could not play the recording.', playError);
     });
-  }, [playDecodedAudio, stopBufferPlayback]);
+  }, []);
 
   const togglePlayback = useCallback(() => {
-    if (decodedAudioRef.current) {
-      if (playbackSourceRef.current) {
-        stopBufferPlayback(true);
-      } else {
-        const offset = playbackOffsetRef.current >= (decodedAudioRef.current?.duration ?? 0)
-          ? 0
-          : playbackOffsetRef.current;
-        void playDecodedAudio(offset);
-      }
-      return;
-    }
-    const audio = audioElRef.current;
-    if (!audio) return;
+    const audio = audioRef.current;
+    if (!audio || !audio.src) return;
     if (!audio.paused) {
       audio.pause();
       return;
@@ -531,51 +425,78 @@ export function useRecorder(): RecorderHook {
     if (audio.ended || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration)) {
       audio.currentTime = 0;
     }
-    void audio.play().catch((err) => {
+    void audio.play().catch((playError) => {
       setError('Could not play the recording. Please try again.');
-      console.error('Could not play the recording.', err);
+      console.error('Could not play the recording.', playError);
     });
-  }, [playDecodedAudio, stopBufferPlayback]);
+  }, []);
 
   const seekAndPlay = useCallback((time: number) => {
-    if (decodedAudioRef.current) {
-      const target = Math.min(Math.max(0, time), decodedAudioRef.current.duration);
-      stopBufferPlayback(false);
-      playbackOffsetRef.current = target;
-      void playDecodedAudio(target);
-      return;
-    }
-    const audio = audioElRef.current;
-    if (!audio) return;
+    const audio = audioRef.current;
+    if (!audio || !audio.src) return;
     const maxTime = Number.isFinite(audio.duration) ? audio.duration : Math.max(0, time);
     audio.currentTime = Math.max(0, Math.min(time, maxTime));
     if (audio.paused) {
-      void audio.play().catch((err) => {
+      void audio.play().catch((playError) => {
         setError('Could not play the recording. Please try again.');
-        console.error('Could not play the recording.', err);
+        console.error('Could not play the recording.', playError);
       });
     }
-  }, [playDecodedAudio, stopBufferPlayback]);
+  }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.onplay = () => setIsPlaying(true);
+    audio.onpause = () => setIsPlaying(false);
+    audio.ontimeupdate = () => setCurrentTime(audio.currentTime);
+    audio.onloadedmetadata = () => {
+      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+    };
+    audio.onended = () => {
+      setIsPlaying(false);
+      setCurrentTime(Number.isFinite(audio.duration) ? audio.duration : 0);
+    };
+    audio.onerror = () => {
+      if (audio.src) setError('The recording could not be loaded for playback.');
+    };
+    audioRef.current = audio;
     return () => {
+      mountedRef.current = false;
+      recordingAttemptRef.current += 1;
       waveformRequestRef.current += 1;
-      playbackRequestRef.current += 1;
-      if (playbackFrameRef.current !== null) cancelAnimationFrame(playbackFrameRef.current);
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current.onplay = null;
-        audioElRef.current.onpause = null;
-        audioElRef.current.ontimeupdate = null;
-        audioElRef.current.onloadedmetadata = null;
-        audioElRef.current.onended = null;
+      const recorder = recorderRef.current;
+      recorderRef.current = null;
+      if (recorder && recorder.state !== 'inactive') {
+        try {
+          recorder.stop();
+        } catch (stopError) {
+          console.error('Could not stop recording during cleanup.', stopError);
+        }
       }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      const processor = fallbackProcessorRef.current;
+      if (processor) {
+        processor.onaudioprocess = null;
+        processor.disconnect();
+      }
+      fallbackSourceRef.current?.disconnect();
+      const fallbackContext = fallbackContextRef.current;
+      if (fallbackContext && fallbackContext.state !== 'closed') {
+        void fallbackContext.close().catch((closeError) => console.error('Could not close the recording context.', closeError));
+      }
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      audio.onplay = null;
+      audio.onpause = null;
+      audio.ontimeupdate = null;
+      audio.onloadedmetadata = null;
+      audio.onended = null;
+      audio.onerror = null;
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      const ctx = audioCtxRef.current;
-      if (ctx) void ctx.close().catch(() => {});
-      const playbackContext = playbackContextRef.current;
-      if (playbackContext) void playbackContext.close().catch(() => {});
     };
   }, []);
 

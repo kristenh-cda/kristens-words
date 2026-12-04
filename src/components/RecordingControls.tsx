@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Mic, Pause, Play, Plus, Square } from 'lucide-react';
+import { LoaderCircle, Mic, Pause, Play, Plus, Square } from 'lucide-react';
 import type { RecorderHook } from '@/hooks/useRecorder';
 import { RecordingWaveformDialog } from '@/components/RecordingWaveformDialog';
 
 type Props = Pick<
   RecorderHook,
   | 'status'
+  | 'error'
   | 'isPlaying'
   | 'currentTime'
   | 'duration'
@@ -20,6 +21,7 @@ type Props = Pick<
 
 export function RecordingControls({
   status,
+  error,
   isPlaying,
   currentTime,
   duration,
@@ -44,16 +46,19 @@ export function RecordingControls({
               void record();
             }
           }}
-          className={`action-btn ${status === 'starting' || status === 'recording' ? 'bg-red-600 hover:bg-red-700 animate-pulse' : 'bg-blue-600 hover:bg-blue-700'}`}
-          title={status === 'starting' || status === 'recording' ? 'Stop recording' : 'Record'}
-          aria-label={status === 'starting' || status === 'recording' ? 'Stop recording' : 'Record'}
+          className={`action-btn ${status === 'recording' ? 'bg-red-600 hover:bg-red-700 animate-pulse' : status === 'starting' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+          title={status === 'starting' ? 'Cancel microphone startup' : status === 'recording' ? 'Stop recording' : error ?? 'Record'}
+          aria-label={status === 'starting' ? 'Cancel microphone startup' : status === 'recording' ? 'Stop recording' : 'Record'}
         >
-          {status === 'starting' || status === 'recording' ? (
+          {status === 'starting' ? (
+            <LoaderCircle className="w-4 h-4 animate-spin" />
+          ) : status === 'recording' ? (
             <Square className="w-4 h-4" />
           ) : (
             <Mic className="w-4 h-4" />
           )}
         </button>
+        {error && <span role="alert" className="max-w-44 text-[10px] leading-tight text-red-700">{error}</span>}
         {status === 'recorded' && (
           <>
             <button
