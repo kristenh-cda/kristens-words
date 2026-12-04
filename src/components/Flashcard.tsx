@@ -97,7 +97,6 @@ export function Flashcard({
   onConfirmSelection,
 }: Props) {
   const recorder = useRecorder();
-  const { error } = recorder;
 
   const sub = useMemo(() => findSubcategory(category, subId), [category, subId]);
   const plan = useMemo(() => r2ImagePaths(word, category, sub, groupId ?? null), [word, category, sub, groupId]);
@@ -324,7 +323,6 @@ export function Flashcard({
             </div>
           </div>
 
-          {error && <p className="mt-1 text-center text-xs text-red-400">{error}</p>}
         </div>
       </div>
     );

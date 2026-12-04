@@ -74,7 +74,6 @@ export function MultiFlashcard({
   onConfirmSelection,
 }: Props) {
   const recorder = useRecorder();
-  const { error } = recorder;
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [swipe, setSwipe] = useState<'left' | 'right' | null>(null);
   const [enterFrom, setEnterFrom] = useState<'left' | 'right' | null>(null);
@@ -263,7 +262,6 @@ export function MultiFlashcard({
             </div>
           </div>
 
-          {error && <p className="mt-1 text-center text-xs text-red-400">{error}</p>}
         </div>
       </div>
     );
