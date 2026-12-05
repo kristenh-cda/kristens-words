@@ -262,11 +262,16 @@ export function BoardGame({ mode, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 text-slate-800">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden text-slate-800">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'linear-gradient(180deg,#bae6fd 0%,#e0f2fe 22%,#bbf7d0 24%,#86efac 58%,#4ade80 100%)' }}
+      />
       <style>{`
         @keyframes board-confetti-fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
       `}</style>
-      <header className="z-20 mx-2 mt-2 flex shrink-0 items-center justify-between gap-2 rounded-3xl border border-slate-200 bg-white/95 px-2 py-2 shadow-md sm:mx-4 sm:mt-3 sm:px-5">
+      <header className="relative z-20 mx-2 mt-2 flex shrink-0 items-center justify-between gap-2 rounded-3xl border border-white/60 bg-white/80 px-2 py-2 shadow-md backdrop-blur-sm sm:mx-4 sm:mt-3 sm:px-5">
         {players.map((player, index) => (
           <div key={player.name} className={`flex items-center gap-1.5 rounded-2xl border-2 px-2 py-1.5 sm:gap-2 sm:px-3 ${currentPlayer === index ? (index === 0 ? 'border-indigo-500 bg-indigo-50' : 'border-rose-500 bg-rose-50') : 'border-transparent opacity-60'}`}>
             <span className="text-2xl sm:text-3xl">{player.emoji}</span>
@@ -298,8 +303,8 @@ export function BoardGame({ mode, onClose }: Props) {
         </div>
       </header>
 
-      <main className="relative my-1 min-h-0 flex-1 p-2 sm:mx-auto sm:w-full sm:max-w-6xl sm:p-3">
-        <div className="relative h-full w-full overflow-hidden rounded-3xl border-4 border-white shadow-inner" style={{ background: 'linear-gradient(180deg,#bae6fd 0%,#e0f2fe 22%,#bbf7d0 24%,#86efac 58%,#4ade80 100%)' }}>
+      <main className="relative z-10 my-1 min-h-0 flex-1 p-2">
+        <div className="relative h-full w-full overflow-hidden">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
             <path d="M0 24 Q24 17 52 23 T100 20 L100 100 L0 100Z" fill="#86efac" />
             <path d="M0 39 Q32 31 66 38 T100 35 L100 100 L0 100Z" fill="#6ee7b7" opacity=".7" />
@@ -315,7 +320,7 @@ export function BoardGame({ mode, onClose }: Props) {
                 key={index}
                 ref={(element) => { tileRefs.current[index] = element; }}
                 data-tile-index={index}
-                className={`absolute z-10 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-b-4 shadow-md sm:h-14 sm:w-14 ${active ? 'z-20 ring-4 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : ''}`}
+                className={`absolute z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-b-4 shadow-md sm:h-16 sm:w-16 ${active ? 'z-20 ring-4 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : ''}`}
                 style={{ left: `${point.x}%`, top: `${point.y}%`, backgroundColor: color?.bg ?? (index === 0 ? '#cbd5e1' : '#fbbf24'), borderBottomColor: color?.border ?? (index === 0 ? '#94a3b8' : '#d97706') }}
               >
                 {target && <GameTargetImage target={target} className="h-[72%] w-[72%] drop-shadow-sm" />}
@@ -341,7 +346,7 @@ export function BoardGame({ mode, onClose }: Props) {
                   dragPointer.current = event.pointerId;
                   setDrag({ pointerId: event.pointerId, x: event.clientX, y: event.clientY });
                 }}
-                className={`absolute z-30 -translate-x-1/2 -translate-y-1/2 touch-none text-4xl drop-shadow-md sm:text-5xl ${isActive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
+                className={`absolute z-30 -translate-x-1/2 -translate-y-1/2 touch-none text-[4.5rem] drop-shadow-md sm:text-[5.5rem] ${isActive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
                 style={{ left: `${point.x + offset}%`, top: `${point.y - 2}%`, opacity: isDragging ? 0 : 1 }}
               >
                 <span className={isActive ? 'inline-block animate-bounce' : 'inline-block'}>{player.emoji}</span>
@@ -352,7 +357,7 @@ export function BoardGame({ mode, onClose }: Props) {
       </main>
 
       {drag && (
-        <div className="pointer-events-none fixed z-[90] -translate-x-1/2 -translate-y-1/2 text-5xl drop-shadow-xl" style={{ left: drag.x, top: drag.y }}>
+        <div className="pointer-events-none fixed z-[90] -translate-x-1/2 -translate-y-1/2 text-[4.5rem] drop-shadow-xl sm:text-[5.5rem]" style={{ left: drag.x, top: drag.y }}>
           {players[currentPlayer].emoji}
         </div>
       )}
