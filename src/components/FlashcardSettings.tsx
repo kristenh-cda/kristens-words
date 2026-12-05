@@ -1,4 +1,6 @@
-import { Settings, X } from 'lucide-react';
+import { Check, Hash, Mic, Minus, RefreshCw, Settings, Type, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { DataStats } from '@/components/DataStats';
 
 export type FlashcardSettings = {
   feedbackButtons: 'hidden' | 'left' | 'center' | 'right';
@@ -85,10 +87,17 @@ function ToggleSwitch({
   );
 }
 
-function SettingsRow({ title, children }: { title: string; children: React.ReactNode }) {
+function SettingsRow({ title, preview, children }: {
+  title: string;
+  preview: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 py-3 border-b border-gray-100 last:border-b-0">
-      <span className="text-sm font-medium text-gray-700">{title}</span>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex shrink-0 items-center justify-center">{preview}</span>
+        <span className="text-sm font-medium text-gray-700">{title}</span>
+      </div>
       {children}
     </div>
   );
@@ -123,7 +132,15 @@ export function FlashcardSettingsOverlay({ open, settings, onChange, onClose }: 
           </button>
         </div>
 
-        <SettingsRow title="Check & try-again buttons">
+        <SettingsRow
+          title="Check & try-again buttons"
+          preview={
+            <span className="flex items-center gap-1">
+              <span className="action-btn bg-green-500 text-white"><Check className="h-4 w-4" /></span>
+              <span className="action-btn bg-orange-500 text-white"><Minus className="h-4 w-4" /></span>
+            </span>
+          }
+        >
           <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
             {feedbackOptions.map((o) => (
               <button
@@ -140,35 +157,54 @@ export function FlashcardSettingsOverlay({ open, settings, onChange, onClose }: 
             ))}
           </div>
         </SettingsRow>
-        <SettingsRow title="Microphone button">
+        <SettingsRow
+          title="Microphone button"
+          preview={<span className="action-btn bg-blue-600 text-white"><Mic className="h-4 w-4" /></span>}
+        >
           <ToggleSwitch
             checked={settings.showRecordButton}
             onChange={(v) => onChange({ showRecordButton: v })}
             label="Show microphone button"
           />
         </SettingsRow>
-        <SettingsRow title="Swap button on cards">
+        <SettingsRow
+          title="Swap button on cards"
+          preview={
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur transition-colors hover:bg-black/50 active:scale-95">
+              <RefreshCw className="h-3.5 w-3.5" />
+            </span>
+          }
+        >
           <ToggleSwitch
             checked={settings.showSwapButton}
             onChange={(v) => onChange({ showSwapButton: v })}
             label="Show swap button on cards"
           />
         </SettingsRow>
-        <SettingsRow title="Card number badge">
+        <SettingsRow
+          title="Card number badge"
+          preview={<span className="rounded-full bg-gray-900/60 px-2 py-0.5 text-[10px] tabular-nums text-white">3/9</span>}
+        >
           <ToggleSwitch
             checked={settings.showCardCount}
             onChange={(v) => onChange({ showCardCount: v })}
             label="Show card number badge"
           />
         </SettingsRow>
-        <SettingsRow title="Show text on cards">
+        <SettingsRow
+          title="Show text on cards"
+          preview={<span className="text-xl font-medium tracking-tight text-gray-800">Word</span>}
+        >
           <ToggleSwitch
             checked={settings.showText}
             onChange={(v) => onChange({ showText: v })}
             label="Show text labels on flashcards"
           />
         </SettingsRow>
-        <SettingsRow title="Data collection pill">
+        <SettingsRow
+          title="Data collection pill"
+          preview={<DataStats correct={3} tries={1} />}
+        >
           <ToggleSwitch
             checked={settings.showDataPill}
             onChange={(v) => onChange({ showDataPill: v })}

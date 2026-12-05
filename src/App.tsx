@@ -35,6 +35,8 @@ import { DotsAndBoxesGame } from '@/components/games/DotsAndBoxesGame';
 import { WhackAMoleGame } from '@/components/games/WhackAMoleGame';
 import { HiddenTreasureGame } from '@/components/games/HiddenTreasureGame';
 import { SpinnerGame } from '@/components/games/SpinnerGame';
+import { FeedThePuppyGame } from '@/components/games/FeedThePuppyGame';
+import { BoardGame } from '@/components/games/BoardGame';
 import {
   FlashcardSettingsOverlay,
   SettingsIconButton,
@@ -111,6 +113,8 @@ export default function App() {
   const [showWhackAMole, setShowWhackAMole] = useState(false);
   const [showHiddenTreasure, setShowHiddenTreasure] = useState(false);
   const [showSpinner, setShowSpinner] = useState(false);
+  const [showFeedPuppy, setShowFeedPuppy] = useState(false);
+  const [showBoardGame, setShowBoardGame] = useState(false);
   const [activeScene, setActiveScene] = useState<string | null>(null);
   const [sceneGridMode, setSceneGridMode] = useState<'scenes' | 'hide' | 'custom'>('scenes');
   const [hidePlayers, setHidePlayers] = useState<[Player, Player] | null>(null);
@@ -658,6 +662,33 @@ export default function App() {
     setMultiDeck(null);
   };
 
+  const clearMultiSelection = () => {
+    const selectableCategories = categoryListFor(mode).filter(
+      (candidate) => candidate.kind !== 'scene' && !candidate.disabled && candidate.subcategories.length > 0,
+    );
+    const selectedCategory = selectableCategories.find((candidate) => candidate.id === categoryId)
+      ?? selectableCategories[0];
+    const firstSubcategory = selectedCategory?.subcategories.find(
+      (candidate) => !(selectedCategory.id === 's' && candidate.id === 's-ts'),
+    ) ?? selectedCategory?.subcategories[0];
+
+    setMultiMode(false);
+    setMultiSelectionScope('category');
+    setMultiSelected(new Set());
+    setLimitedMultiGroups(new Set());
+    setMultiDeck(null);
+    setMixedDeck(null);
+    setLocalShuffle(null);
+    setShuffled(false);
+    setCategoryId(selectedCategory?.id ?? null);
+    setSubId(firstSubcategory?.id ?? null);
+    setGroupId(preferredGroupId(firstSubcategory));
+    setCardIndex(0);
+    setCorrect(0);
+    setTries(0);
+    setSeenSet(new Set());
+  };
+
   const shuffleDeck = () => {
     if (total <= 1) return;
     const current = activeDeck;
@@ -845,6 +876,7 @@ export default function App() {
                 onNext={next}
                 onPrev={prev}
                 onShuffle={shuffleDeck} onUnshuffle={unshuffleDeck} shuffled={shuffled} showMixedBadge={Boolean(activeDeck)}
+                onClearMultiSelection={clearMultiSelection}
                 onCorrect={() => setCorrect((c) => c + 1)}
                 onTryAgain={() => setTries((t) => t + 1)}
                 onSeen={markSeen}
@@ -879,6 +911,7 @@ export default function App() {
                 onPrev={prev}
                 onJump={(i) => setCardIndex(i)}
                 onShuffle={shuffleDeck} onUnshuffle={unshuffleDeck} shuffled={shuffled} showMixedBadge={Boolean(activeDeck)}
+                onClearMultiSelection={clearMultiSelection}
                 settings={settings}
                 onShowSettings={() => setShowSettings(true)}
                 onConfirmSelection={handleConfirmSelection}
@@ -1037,6 +1070,14 @@ export default function App() {
             setShowActivities(false);
             setShowHiddenTreasure(true);
           }}
+          onLaunchFeedPuppy={() => {
+            setShowActivities(false);
+            setShowFeedPuppy(true);
+          }}
+          onLaunchBoardGame={() => {
+            setShowActivities(false);
+            setShowBoardGame(true);
+          }}
         />
       )}
 
@@ -1055,6 +1096,10 @@ export default function App() {
       {showWhackAMole && <WhackAMoleGame mode={mode} onClose={() => setShowWhackAMole(false)} />}
 
       {showHiddenTreasure && <HiddenTreasureGame mode={mode} onClose={() => setShowHiddenTreasure(false)} />}
+
+      {showFeedPuppy && <FeedThePuppyGame mode={mode} onClose={() => setShowFeedPuppy(false)} />}
+
+      {showBoardGame && <BoardGame mode={mode} onClose={() => setShowBoardGame(false)} />}
     </div>
   );
 }

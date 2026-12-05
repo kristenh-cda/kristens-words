@@ -11,6 +11,8 @@ type Props = {
   onLaunchDots: () => void;
   onLaunchWhackAMole: () => void;
   onLaunchHiddenTreasure: () => void;
+  onLaunchFeedPuppy: () => void;
+  onLaunchBoardGame: () => void;
 };
 
 type Activity = {
@@ -20,12 +22,6 @@ type Activity = {
 };
 
 const SLICE_COLORS = ['#f87171', '#fbbf24', '#34d399', '#38bdf8', '#fb923c', '#a3e635', '#f472b6', '#22d3ee'];
-
-function SoonBadge() {
-  return (
-    <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-400 text-[10px] font-bold uppercase tracking-widest">Soon</span>
-  );
-}
 
 function polar(cx: number, cy: number, r: number, angleDeg: number): [number, number] {
   const a = (angleDeg * Math.PI) / 180;
@@ -190,7 +186,50 @@ function WhackAMoleIcon() {
   );
 }
 
-export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure }: Props) {
+function TreasureChestIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <ellipse cx="32" cy="56" rx="25" ry="4" fill="#78350f" opacity=".22" />
+      <path d="M10 28a22 18 0 0 1 44 0v7H10z" fill="#d97706" stroke="#78350f" strokeWidth="3" />
+      <path d="M16 27a16 12 0 0 1 32 0" fill="none" stroke="#fcd34d" strokeWidth="3" />
+      <rect x="8" y="31" width="48" height="23" rx="5" fill="#92400e" stroke="#451a03" strokeWidth="3" />
+      <path d="M14 34v17m36-17v17" stroke="#fbbf24" strokeWidth="4" />
+      <rect x="28" y="34" width="8" height="12" rx="3" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+      <path d="m32 4 3.4 7 7.7 1.1-5.6 5.4 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6-5.6-5.4 7.7-1.1z" fill="#38bdf8" stroke="#fff" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function PuppyIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M17 20Q5 12 9 35q2 9 12 7M47 20q12-8 8 15-2 9-12 7" fill="#b86b24" stroke="#5c3a21" strokeWidth="3" />
+      <circle cx="32" cy="29" r="20" fill="#e69d45" stroke="#5c3a21" strokeWidth="3" />
+      <circle cx="24" cy="26" r="2.6" fill="#1e293b" />
+      <circle cx="40" cy="26" r="2.6" fill="#1e293b" />
+      <ellipse cx="32" cy="37" rx="12" ry="9" fill="#fff3d6" />
+      <ellipse cx="32" cy="39" rx="5" ry="4" fill="#7f1d1d" />
+      <ellipse cx="32" cy="34" rx="4" ry="2.8" fill="#1e293b" />
+      <path d="M27 50q5 5 10 0" fill="none" stroke="#ef4444" strokeWidth="4" strokeLinecap="round" />
+      <path d="M52 51l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fbbf24" />
+    </svg>
+  );
+}
+
+function BoardGameIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M9 49Q20 38 29 47t17-2q8-5 9-19M10 27q7-11 17-4t15-4q6-7 12-10" fill="none" stroke="#d6b88d" strokeWidth="8" strokeLinecap="round" />
+      <path d="M9 49Q20 38 29 47t17-2q8-5 9-19M10 27q7-11 17-4t15-4q6-7 12-10" fill="none" stroke="#f5e6c8" strokeWidth="4" strokeLinecap="round" />
+      {[{ x: 9, y: 49, c: '#ef4444' }, { x: 29, y: 47, c: '#3b82f6' }, { x: 47, y: 45, c: '#22c55e' }, { x: 55, y: 26, c: '#facc15' }, { x: 54, y: 9, c: '#a855f7' }].map((point) => (
+        <circle key={`${point.x}-${point.y}`} cx={point.x} cy={point.y} r="5" fill={point.c} stroke="white" strokeWidth="2" />
+      ))}
+      <text x="54" y="12" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#fff">★</text>
+    </svg>
+  );
+}
+
+export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -207,11 +246,9 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
     { name: 'Dice', icon: <DiceIcon />, launch: onLaunchDice },
     { name: 'Dots and Boxes', icon: <DotsAndBoxesIcon />, launch: onLaunchDots },
     { name: 'Whack a Mole', icon: <WhackAMoleIcon />, launch: onLaunchWhackAMole },
-    { name: 'Hidden Treasure', icon: <SoonBadge /> },
-    { name: 'Feed the Puppy', icon: <SoonBadge /> },
-    { name: 'Board Game', icon: <SoonBadge /> },
-    { name: 'Battleship', icon: <SoonBadge /> },
-    { name: 'Crazy Eights', icon: <SoonBadge /> },
+    { name: 'Hidden Treasure', icon: <TreasureChestIcon />, launch: onLaunchHiddenTreasure },
+    { name: 'Feed the Puppy', icon: <PuppyIcon />, launch: onLaunchFeedPuppy },
+    { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
   ];
 
   return (
