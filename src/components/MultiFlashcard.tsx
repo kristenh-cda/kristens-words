@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Shuffle, Check, Minus, X, PlayCircle, RefreshCw, Layers, Undo2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Shuffle, Check, Minus, X, PlayCircle, RefreshCw, ListX, Undo2 } from 'lucide-react';
 import { FlashcardView, type CardSlot } from '@/components/FlashcardView';
 import { CardCountStepper } from '@/components/CardCountStepper';
 import { DeckPreview } from '@/components/DeckPreview';
@@ -31,6 +31,7 @@ type Props = {
   onUnshuffle?: () => void;
   shuffled?: boolean;
   showMixedBadge?: boolean;
+  onClearMultiSelection: () => void;
   onCorrect: () => void;
   onTryAgain: () => void;
   onSeen: (i: number) => void;
@@ -64,6 +65,7 @@ export function MultiFlashcard({
   onUnshuffle,
   shuffled,
   showMixedBadge,
+  onClearMultiSelection,
   onCorrect,
   onTryAgain,
   onSeen,
@@ -300,9 +302,15 @@ export function MultiFlashcard({
 
         <div className="flex flex-wrap items-center justify-center gap-2">
           {showMixedBadge && (
-            <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-indigo-600 text-white" title="Mixed mode">
-              <Layers className="w-3.5 h-3.5" />
-            </span>
+            <button
+              type="button"
+              onClick={onClearMultiSelection}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white transition-colors hover:bg-indigo-700 active:scale-95"
+              title="Clear multi-selection and return to the first subcategory"
+              aria-label="Clear multi-selection and return to the first subcategory"
+            >
+              <ListX className="h-4 w-4" />
+            </button>
           )}
           {/* Sub-most category labels */}
           {subLabels.length > 0 && (

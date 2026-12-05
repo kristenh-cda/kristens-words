@@ -1,485 +1,756 @@
-import { useMemo, useState } from 'react';
-import { X, Check, Minus, Sparkles, Trophy, Gem } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  allSelectableSources,
-  sourceKey,
+  ArrowLeft,
+  Check,
+  Gem,
+  ImageOff,
+  Minus,
+  PlayCircle,
+  RotateCcw,
+  Shuffle as ShuffleIcon,
+  X,
+} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import {
   findCategory,
   findSubcategory,
-  categories,
-  languageCategories,
+  slugifyWord,
+  type Mode,
   type SelectableSource,
   type SoundCategory,
-  type Mode,
 } from '@/data/words';
+import { DataPillWidget } from '@/components/DataPillWidget';
 import { FlashcardImage } from '@/components/FlashcardImage';
-import { formatWordDisplay } from '@/lib/formatters';
 import { MixedModePicker } from '@/components/MixedModePicker';
+import { r2ImagePaths, rememberSuccess } from '@/lib/images';
+import { formatWordDisplay } from '@/lib/formatters';
 
 type Props = {
   mode: Mode;
   onClose: () => void;
 };
 
-type Step = 1 | 2;
-type TreasureTarget = { word: string; source: SelectableSource };
-type Rock = {
-  target: TreasureTarget;
-  lifted: boolean;
-  hasTreasure: boolean;
-  shape: number;
+type Target = {
+  key: string;
+  word: string;
+  category: SoundCategory;
+  subId: string;
+  groupId: string | null;
+  label: string;
 };
 
-const MAX_WORDS = 10;
+type ChestSkin = {
+  body: string;
+  shadow: string;
+  lid: string;
+  highlight: string;
+  trim: string;
+};
 
-// Ten distinct rock silhouettes, all drawn in a 0 0 100 100 viewBox so they
-// can be scaled freely. Each has a slightly different palette and silhouette.
-const ROCK_SHAPES: string[] = [
-  'M20 85 L14 55 L28 30 L55 20 L80 35 L88 62 L78 85 Z',
-  'M25 88 L18 60 L35 32 L65 25 L85 45 L82 75 L65 88 Z',
-  'M15 82 L20 48 L45 25 L75 30 L90 58 L82 82 Z',
-  'M22 86 L12 58 L30 28 L60 22 L82 38 L86 68 L70 86 Z',
-  'M18 85 L22 52 L50 28 L78 32 L88 60 L80 85 Z',
-  'M28 88 L16 62 L38 30 L70 28 L86 50 L80 80 Z',
-  'M20 84 L18 50 L40 26 L68 24 L88 42 L86 72 L66 84 Z',
-  'M24 87 L14 55 L36 30 L62 24 L84 40 L84 70 L68 87 Z',
-  'M17 83 L25 45 L52 24 L82 30 L90 60 L76 83 Z',
-  'M21 86 L15 52 L42 26 L70 26 L87 46 L80 78 L62 86 Z',
+type RevealPhase = 'opening' | 'growing' | 'ready';
+type ChestTarget = Target | null;
+
+const BOX_COUNT_OPTIONS = [9, 12, 15] as const;
+const CHEST_SKINS: ChestSkin[] = [
+  { body: '#92400e', shadow: '#451a03', lid: '#b45309', highlight: '#fbbf24', trim: '#fcd34d' },
+  { body: '#6d28d9', shadow: '#3b0764', lid: '#7c3aed', highlight: '#c4b5fd', trim: '#fde047' },
+  { body: '#047857', shadow: '#022c22', lid: '#059669', highlight: '#6ee7b7', trim: '#a7f3d0' },
+  { body: '#0369a1', shadow: '#082f49', lid: '#0284c7', highlight: '#7dd3fc', trim: '#e2e8f0' },
+  { body: '#be123c', shadow: '#4c0519', lid: '#e11d48', highlight: '#fda4af', trim: '#fef08a' },
+  { body: '#334155', shadow: '#0f172a', lid: '#475569', highlight: '#cbd5e1', trim: '#38bdf8' },
+  { body: '#c2410c', shadow: '#431407', lid: '#ea580c', highlight: '#fdba74', trim: '#fed7aa' },
+  { body: '#be185d', shadow: '#500724', lid: '#db2777', highlight: '#f9a8d4', trim: '#ffffff' },
+  { body: '#0f766e', shadow: '#042f2e', lid: '#0d9488', highlight: '#5eead4', trim: '#fcd34d' },
+  { body: '#312e81', shadow: '#1e1b4b', lid: '#3730a3', highlight: '#a5b4fc', trim: '#c084fc' },
 ];
 
-const ROCK_FILLS = ['#a8a29e', '#9ca3af', '#94a3b8', '#a3a3a3', '#9e9e9e', '#a3b0bd', '#9f9f9f', '#a8abb0', '#96a0a8', '#a0a5ad'];
-const ROCK_STROKES = ['#57534e', '#4b5563', '#475569', '#525252', '#555555', '#4f5a66', '#515151', '#55585e', '#4a545c', '#51565e'];
+function shuffled<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 
-function categoryForSource(source: SelectableSource): SoundCategory {
-  return findCategory(source.categoryId) ?? categories[0] ?? languageCategories[0];
+function TargetImage({ target, className = '' }: { target: Target; className?: string }) {
+  const sub = useMemo(() => findSubcategory(target.category, target.subId), [target]);
+  const plan = useMemo(
+    () => r2ImagePaths(target.word, target.category, sub, target.groupId),
+    [target, sub],
+  );
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [stage, setStage] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setStage(0);
+    setReady(false);
+    setFailed(false);
+  }, [plan]);
+
+  const attempt = plan.attempts[Math.min(stage, plan.attempts.length - 1)];
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth > 0) setReady(true);
+  }, [attempt?.url]);
+
+  const noImage = !attempt || attempt.stage === 'placeholder' || attempt.stage === 'icon' || failed;
+  if (noImage) {
+    return (
+      <div className={`flex items-center justify-center text-gray-300 ${className}`} aria-label={`No image for ${target.word}`}>
+        <ImageOff className="h-10 w-10" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      key={attempt.url}
+      ref={imageRef}
+      src={attempt.url ?? undefined}
+      alt={target.word}
+      loading="eager"
+      decoding="async"
+      onLoad={() => {
+        setReady(true);
+        if (attempt.stage !== 'placeholder' && attempt.stage !== 'icon') {
+          rememberSuccess(plan.sound, plan.position, attempt.stage, plan.wordKey);
+        }
+      }}
+      onError={() => {
+        setReady(false);
+        setStage((previous) => {
+          const next = Math.min(previous + 1, plan.attempts.length - 1);
+          if (next === previous) setFailed(true);
+          return next;
+        });
+      }}
+      className={`${className} object-contain transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
+    />
+  );
+}
+
+function TreasureChest({
+  index,
+  target,
+  opened,
+  winner,
+  disabled,
+  hideTargetImage,
+  imageTucked,
+  onClick,
+  buttonRef,
+}: {
+  index: number;
+  target: ChestTarget;
+  opened: boolean;
+  winner: boolean;
+  disabled: boolean;
+  hideTargetImage: boolean;
+  imageTucked: boolean;
+  onClick: () => void;
+  buttonRef: (button: HTMLButtonElement | null) => void;
+}) {
+  const skin = CHEST_SKINS[index % CHEST_SKINS.length];
+
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={winner ? `Open treasure chest ${index + 1}` : `Open word chest ${index + 1}`}
+      className={`treasure-chest-button relative overflow-visible p-1 transition-transform duration-200 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300 ${
+        opened ? 'cursor-default' : 'cursor-pointer hover:-translate-y-1 hover:scale-105 active:scale-95'
+      } ${disabled && !opened ? 'opacity-70' : ''}`}
+    >
+      <svg viewBox="0 0 160 132" className="absolute inset-0 z-0 h-full w-full overflow-visible drop-shadow-md" aria-hidden="true">
+        <ellipse cx="80" cy="122" rx="54" ry="7" fill="rgba(0,0,0,.4)" />
+        <rect x="25" y="49" width="110" height="35" rx="7" fill="#17120e" stroke={skin.shadow} strokeWidth="3" />
+        <rect x="30" y="53" width="100" height="25" rx="4" fill="#30241b" />
+        <rect x="26" y="71" width="108" height="48" rx="8" fill={skin.body} stroke={skin.shadow} strokeWidth="3" />
+        <line x1="28" y1="96" x2="132" y2="96" stroke={skin.shadow} strokeWidth="2.5" opacity=".5" />
+        <rect x="34" y="72" width="10" height="46" fill={skin.trim} stroke={skin.shadow} strokeWidth="1.5" />
+        <rect x="116" y="72" width="10" height="46" fill={skin.trim} stroke={skin.shadow} strokeWidth="1.5" />
+      </svg>
+
+      {target && opened && !hideTargetImage && (
+        <div
+          className="pointer-events-none absolute z-[1]"
+          style={{
+            left: imageTucked ? '31%' : '24%',
+            top: imageTucked ? '35%' : '25%',
+            width: imageTucked ? '38%' : '52%',
+            height: imageTucked ? '20%' : '50%',
+          }}
+        >
+          <TargetImage key={target.key} target={target} className="h-full w-full" />
+        </div>
+      )}
+
+      {winner && opened && (
+        <div className="pointer-events-none absolute left-[36%] top-[-12%] z-[1] flex h-[52%] w-[28%] items-center justify-center" aria-hidden="true">
+          <Gem className="treasure-prize-gem h-full w-full fill-cyan-300 text-sky-700" />
+        </div>
+      )}
+
+      {winner && opened && (
+        <div className="pointer-events-none absolute inset-0 z-[3] overflow-visible" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, tokenIndex) => {
+            const angle = (tokenIndex / 24) * Math.PI * 2;
+            const x = 50 + Math.cos(angle) * 44;
+            const y = 42 + Math.sin(angle) * 32;
+            return (
+              <span
+                key={tokenIndex}
+                className="treasure-token absolute"
+                style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(tokenIndex % 8) * 55}ms` }}
+              >
+                {tokenIndex % 2 === 0 ? (
+                  <Gem className="h-7 w-7 fill-sky-300 text-white drop-shadow" />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-amber-200 bg-amber-400 text-xs font-black text-amber-900 shadow">
+                    $
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      <svg viewBox="0 0 160 132" className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible" aria-hidden="true">
+        <g
+          style={{
+            transformOrigin: '80px 70px',
+            transform: opened ? 'translate(-8px,-43px) rotate(-30deg) scaleY(.78)' : 'none',
+            transition: 'transform 420ms cubic-bezier(.34,1.56,.64,1)',
+          }}
+        >
+          <path d="M24 69V50c0-14 25-22 56-22s56 8 56 22v19z" fill={skin.lid} stroke={skin.shadow} strokeWidth="3" />
+          <path d="M32 50c2-9 22-15 48-15s46 6 48 15" fill="none" stroke={skin.highlight} strokeWidth="4" strokeLinecap="round" opacity=".75" />
+          <rect x="22" y="63" width="116" height="9" rx="4" fill={skin.trim} stroke={skin.shadow} strokeWidth="1.5" />
+          <rect x="68" y="56" width="24" height="22" rx="6" fill={skin.trim} stroke={skin.shadow} strokeWidth="2" />
+          <circle cx="80" cy="65" r="3.5" fill={skin.shadow} />
+          <path d="M78 66h4l1 6h-6z" fill={skin.shadow} />
+        </g>
+      </svg>
+      <span className="sr-only">{target?.word ?? 'Treasure'}</span>
+    </button>
+  );
 }
 
 export function HiddenTreasureGame({ mode, onClose }: Props) {
-  const [step, setStep] = useState<Step>(1);
-  const [selectedSourceKeys, setSelectedSourceKeys] = useState<Set<string>>(new Set());
-  const [pickedWords, setPickedWords] = useState<Set<string>>(new Set());
-  const [rocks, setRocks] = useState<Rock[] | null>(null);
-  const [scoringIndex, setScoringIndex] = useState<number | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [tryCount, setTryCount] = useState(0);
-  const [victory, setVictory] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [boxCount, setBoxCount] = useState<number>(BOX_COUNT_OPTIONS[0]);
+  const [pool, setPool] = useState<Target[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [chestTargets, setChestTargets] = useState<ChestTarget[] | null>(null);
+  const [treasureIndex, setTreasureIndex] = useState<number | null>(null);
+  const [openedChests, setOpenedChests] = useState<Set<number>>(new Set());
+  const [revealIndex, setRevealIndex] = useState<number | null>(null);
+  const [revealPhase, setRevealPhase] = useState<RevealPhase | null>(null);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const [correct, setCorrect] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [foundTreasure, setFoundTreasure] = useState(false);
+  const [showData, setShowData] = useState(true);
+  const [pillLeft, setPillLeft] = useState(false);
+  const chestRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const timers = useRef<number[]>([]);
+  const targetCount = boxCount - 1;
 
-  const sources = useMemo(() => allSelectableSources(mode), [mode]);  const chosenSources = useMemo(
-    () => sources.filter((s) => selectedSourceKeys.has(sourceKey(s))),
-    [sources, selectedSourceKeys],
-  );
-  const poolWords = useMemo(() => {
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+
+  const schedule = (callback: () => void, delay: number) => {
+    const timer = window.setTimeout(callback, delay);
+    timers.current.push(timer);
+  };
+
+  const setWordPool = (sources: SelectableSource[]) => {
     const seen = new Set<string>();
-    const out: TreasureTarget[] = [];
-    for (const s of chosenSources) {
-      for (const w of s.words) {
-        const key = w.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          out.push({ word: w, source: s });
-        }
+    const targets: Target[] = [];
+    for (const source of sources) {
+      const category = findCategory(source.categoryId);
+      if (!category) continue;
+      for (const word of source.words) {
+        const key = slugifyWord(word);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        targets.push({
+          key,
+          word,
+          category,
+          subId: source.subId,
+          groupId: source.groupId,
+          label: source.groupLabel ? `${source.subLabel} ${source.groupLabel}` : source.subLabel,
+        });
       }
     }
-    return out;
-  }, [chosenSources]);
-
-  const toggleSource = (key: string) => {
-    setSelectedSourceKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const toggleWord = (word: string) => {
-    setPickedWords((prev) => {
-      const next = new Set(prev);
-      if (next.has(word)) {
-        next.delete(word);
-      } else if (next.size < MAX_WORDS) {
-        next.add(word);
-      }
-      return next;
-    });
-  };
-
-  const clearWords = () => setPickedWords(new Set());
-  const randomWords = () => {
-    const shuffled = [...poolWords].sort(() => Math.random() - 0.5);
-    setPickedWords(new Set(shuffled.slice(0, MAX_WORDS).map((p) => p.word)));
+    setPool(targets);
+    setPicked(new Set());
+    setStep(3);
   };
 
   const beginGame = () => {
-    const picked = poolWords.filter((p) => pickedWords.has(p.word));
-    if (picked.length === 0) return;
-    const treasureIndex = Math.floor(Math.random() * picked.length);
-    setRocks(
-      picked.map((target, i) => ({
-        target,
-        lifted: false,
-        hasTreasure: i === treasureIndex,
-        shape: i,
-      })),
-    );
-    setScoringIndex(null);
-    setCorrectCount(0);
-    setTryCount(0);
-    setVictory(false);
+    const selected = pool.filter((target) => picked.has(target.key));
+    if (selected.length !== targetCount) return;
+    const arranged = shuffled<ChestTarget>([...selected, null]);
+    setChestTargets(arranged);
+    setTreasureIndex(arranged.findIndex((target) => target === null));
+    setOpenedChests(new Set());
+    setRevealIndex(null);
+    setRevealPhase(null);
+    setCorrect(0);
+    setTries(0);
+    setFoundTreasure(false);
+    setStep(4);
+  };
+
+  const randomPick = () => {
+    setPicked(new Set(shuffled(pool).slice(0, targetCount).map((target) => target.key)));
   };
 
   const resetToStep1 = () => {
+    timers.current.forEach(window.clearTimeout);
+    timers.current = [];
     setStep(1);
-    setRocks(null);
-    setScoringIndex(null);
-    setPickedWords(new Set());
-    setCorrectCount(0);
-    setTryCount(0);
-    setVictory(false);
+    setPool([]);
+    setPicked(new Set());
+    setChestTargets(null);
+    setTreasureIndex(null);
+    setOpenedChests(new Set());
+    setRevealIndex(null);
+    setRevealPhase(null);
+    setAnchorRect(null);
+    setCorrect(0);
+    setTries(0);
+    setFoundTreasure(false);
   };
 
-  const handleRockTap = (index: number) => {
-    setRocks((prev) => {
-      if (!prev) return prev;
-      const rock = prev[index];
-      if (rock.lifted || scoringIndex !== null || victory) return prev;
-      setScoringIndex(index);
-      return prev;
-    });
-  };
-
-  const scoreCorrect = () => {
-    setCorrectCount((n) => n + 1);
-    revealRock();
-  };
-
-  const scoreTry = () => {
-    setTryCount((n) => n + 1);
-    revealRock();
-  };
-
-  // Reveal the rock under the cursor, then check for victory.
-  const revealRock = () => {
-    if (scoringIndex === null) return;
-    const idx = scoringIndex;
-    const wasTreasure = rocks ? rocks[idx].hasTreasure : false;
-    setScoringIndex(null);
-    setRocks((prev) => {
-      if (!prev) return prev;
-      return prev.map((r, i) => (i === idx ? { ...r, lifted: true } : r));
-    });
-    if (wasTreasure) {
-      setTimeout(() => setVictory(true), 700);
+  const openChest = (index: number) => {
+    if (revealIndex !== null || openedChests.has(index)) return;
+    const target = chestTargets?.[index];
+    setOpenedChests((current) => new Set(current).add(index));
+    if (!target) {
+      setFoundTreasure(true);
+      return;
     }
+    const chest = chestRefs.current[index];
+    if (!chest) return;
+    setAnchorRect(chest.getBoundingClientRect());
+    setRevealIndex(index);
+    setRevealPhase('opening');
+    schedule(() => setRevealPhase('growing'), 420);
+    schedule(() => setRevealPhase('ready'), 940);
   };
 
-  const totalAttempts = correctCount + tryCount;
-  const accuracy = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0;
+  const closeReveal = () => {
+    setRevealIndex(null);
+    setRevealPhase(null);
+    setAnchorRect(null);
+  };
 
-  const scoringRock = scoringIndex !== null && rocks ? rocks[scoringIndex] : null;
+  const scoreChest = (wasCorrect: boolean) => {
+    if (wasCorrect) setCorrect((value) => value + 1);
+    else setTries((value) => value + 1);
+    closeReveal();
+  };
 
-  // ============================== SETUP WIZARD ==============================
+  const startNewRound = () => {
+    beginGame();
+  };
 
-  if (!rocks) {
+  const selectedCount = pool.reduce((count, target) => count + Number(picked.has(target.key)), 0);
+  const activeTarget = revealIndex !== null ? chestTargets?.[revealIndex] : null;
+
+  if (step === 1) {
     return (
-      <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl">
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <div className="flex items-center gap-2">
-              <Gem className="w-5 h-5 text-gray-700" />
+              <Gem className="h-5 w-5 text-gray-700" />
               <h2 className="text-lg font-bold text-gray-900">Hidden Treasure</h2>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
               title="Close"
+              aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Step 1: deck selection (MixedModePicker overlays) */}
-          {step === 1 && (
-            <MixedModePicker
-              mode={mode}
-              onStart={(words, sources) => {
-                const seen = new Set<string>();
-                const out: TreasureTarget[] = [];
-                for (const s of sources) {
-                  for (const w of s.words) {
-                    const key = w.toLowerCase();
-                    if (!seen.has(key) && words.includes(w)) {
-                      seen.add(key);
-                      out.push({ word: w, source: s });
-                    }
-                  }
-                }
-                setSelectedSourceKeys(new Set(sources.map((s) => sourceKey(s))));
-                setPickedWords(new Set(out.slice(0, MAX_WORDS).map((t) => t.word)));
-                setStep(2);
-              }}
-              onClose={onClose}
-            />
-          )}
+          <div className="flex-1 overflow-y-auto px-6 py-6">
+            <h3 className="mb-3 text-sm font-bold text-gray-700">How many treasure boxes?</h3>
+            <div className="grid grid-cols-3 gap-3">
+              {BOX_COUNT_OPTIONS.map((count) => (
+                <button
+                  key={count}
+                  onClick={() => setBoxCount(count)}
+                  className={`rounded-xl border-2 p-4 text-center transition-all ${
+                    boxCount === count
+                      ? 'border-gray-900 bg-gray-900 text-white'
+                      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="text-2xl font-black">{count}</div>
+                  <div className="text-xs opacity-70">boxes</div>
+                </button>
+              ))}
+            </div>
+          </div>
 
-          {/* Step 2: target selection */}
-          {step === 2 && (
-            <>
-              <div className="flex-1 min-h-0 flex flex-col px-6 py-4">
-                <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-                  <h3 className="text-sm font-bold text-gray-700">
-                    Pick target words{' '}
-                    <span className={`font-normal ${pickedWords.size >= MAX_WORDS ? 'text-red-500' : 'text-gray-400'}`}>
-                      ({pickedWords.size}/{MAX_WORDS} selected)
-                    </span>
-                  </h3>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={randomWords}
-                      className="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold hover:bg-sky-100 transition-colors"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />
-                      Random
-                    </button>
-                    <button
-                      onClick={clearWords}
-                      className="px-2.5 py-1.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-200 text-xs font-semibold hover:bg-gray-100 transition-colors"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
-                    {poolWords.map(({ word, source }) => {
-                      const sel = pickedWords.has(word);
-                      const disabled = !sel && pickedWords.size >= MAX_WORDS;
-                      return (
-                        <button
-                          key={`${source.subId}-${source.groupId}-${word}`}
-                          onClick={() => toggleWord(word)}
-                          disabled={disabled}
-                          className={`relative rounded-lg border-2 overflow-hidden transition-all ${
-                            sel ? 'border-green-500 ring-2 ring-green-300' : 'border-gray-100 hover:border-gray-300'
-                          } ${disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
-                        >
-                          <div className="aspect-square bg-gray-50">
-                            <FlashcardImage
-                              word={word}
-                              category={categoryForSource(source)}
-                              subId={source.subId}
-                              groupId={source.groupId}
-                            />
-                          </div>
-                          <span className="block text-[10px] text-gray-500 truncate px-1 py-0.5 text-center leading-tight">
-                            {formatWordDisplay(word, source.categoryId, source.subId)}
-                          </span>
-                          {sel && (
-                            <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center shadow">
-                              <Check className="w-3 h-3" />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
-                <div className="h-1.5 rounded-full bg-gray-900" />
-                <div className="flex items-center justify-between mt-3">
-                  <span className="text-sm text-gray-500">
-                    {pickedWords.size}/{MAX_WORDS} words selected
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={resetToStep1}
-                      className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
-                    >
-                      Back
-                    </button>
-                    <button
-                      onClick={beginGame}
-                      disabled={pickedWords.size === 0}
-                      className="px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Begin
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
+          <div className="flex items-center justify-between rounded-b-2xl border-t border-gray-200 bg-gray-50 px-6 py-4">
+            <span className="text-sm text-gray-500">
+              {boxCount} boxes · {targetCount} target words + treasure
+            </span>
+            <button
+              onClick={() => setStep(2)}
+              className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  // ================================ GAME BOARD ================================
+  if (step === 2) {
+    return (
+      <div className="fixed inset-0 z-50">
+        <MixedModePicker
+          mode={mode}
+          heading="Hidden Treasure"
+          subheading="Select the sounds and positions for your treasure game."
+          startLabel="Choose words"
+          onStart={(_words, sources) => setWordPool(sources)}
+          onClose={() => setStep(1)}
+        />
+      </div>
+    );
+  }
+
+  if (step === 3) {
+    const chosenTargets = pool;
+    const poolHasEnoughWords = chosenTargets.length >= targetCount;
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl">
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <div className="flex items-center gap-2">
+              <Gem className="h-5 w-5 text-gray-700" />
+              <h2 className="text-lg font-bold text-gray-900">Hidden Treasure</h2>
+            </div>
+            <button
+              onClick={() => setStep(2)}
+              className="inline-flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-gray-700">
+                Pick {targetCount} words <span className="font-normal text-gray-400">({selectedCount}/{targetCount} selected)</span>
+              </h3>
+              <button
+                onClick={randomPick}
+                disabled={!poolHasEnoughWords}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ShuffleIcon className="h-3.5 w-3.5" />
+                Random
+              </button>
+            </div>
+            {!poolHasEnoughWords && (
+              <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                The selected lists contain fewer than {targetCount} unique words. Go back and choose additional lists.
+              </p>
+            )}
+            <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
+              {chosenTargets.map((target) => {
+                const on = picked.has(target.key);
+                return (
+                  <button
+                    key={target.key}
+                    onClick={() =>
+                      setPicked((previous) => {
+                        const next = new Set(previous);
+                        if (next.has(target.key)) next.delete(target.key);
+                        else if (next.size < targetCount) next.add(target.key);
+                        return next;
+                      })
+                    }
+                    aria-pressed={on}
+                    className={`relative overflow-hidden rounded-lg border-2 transition-all ${
+                      on ? 'border-green-500 ring-2 ring-green-300' : 'border-gray-100 hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="aspect-square bg-gray-50">
+                      <FlashcardImage
+                        word={target.word}
+                        category={target.category}
+                        subId={target.subId}
+                        groupId={target.groupId}
+                      />
+                    </div>
+                    <span className="block truncate px-1 py-0.5 text-center text-[10px] leading-tight text-gray-500">
+                      {formatWordDisplay(target.word, target.category.id, target.subId)}
+                    </span>
+                    {on && (
+                      <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white shadow">
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-b-2xl border-t border-gray-200 bg-gray-50 px-6 py-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-500">
+                {selectedCount === 0
+                  ? 'Tap cards to add words to the chests'
+                  : `${selectedCount} of ${targetCount} target words selected`}
+              </span>
+              <button
+                onClick={beginGame}
+                disabled={selectedCount !== targetCount}
+                className="flex items-center gap-2 rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <PlayCircle className="h-4 w-4" />
+                Begin
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-gradient-to-b from-sky-300 via-emerald-200 to-amber-200">
-      {/* Scene: sky, sun, hills, sand */}
-      <div className="absolute top-8 right-20 w-16 h-16 rounded-full bg-yellow-300 shadow-[0_0_40px_rgba(253,224,71,0.8)]" />
-      <div className="absolute bottom-0 inset-x-0 h-[45%] bg-gradient-to-b from-amber-200 to-amber-400" />
-      <div className="absolute bottom-[40%] -left-16 w-72 h-40 rounded-[50%] bg-emerald-300/80" />
-      <div className="absolute bottom-[42%] right-0 w-64 h-36 rounded-[50%] bg-emerald-400/70" />
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white text-gray-900">
+      <style>{`
+        @keyframes treasure-confetti-fall {
+          0% { opacity: 1; transform: translateY(-12vh) rotate(0deg) scale(1); }
+          100% { opacity: 0; transform: translateY(105vh) rotate(620deg) scale(.65); }
+        }
+        @keyframes treasure-token-pop {
+          0% { opacity: 0; transform: translateY(8px) scale(.1) rotate(-30deg); }
+          18% { opacity: 1; transform: translateY(-10px) scale(1.3) rotate(20deg); }
+          72% { opacity: 1; transform: translateY(-22px) scale(1) rotate(120deg); }
+          100% { opacity: 0; transform: translateY(38px) scale(.5) rotate(240deg); }
+        }
+        @keyframes treasure-prize-gem-pop {
+          0% { opacity: 0; transform: translateY(24px) scale(.12); }
+          65% { opacity: 1; transform: translateY(-6px) scale(1.16); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes treasure-prize-gem-glow {
+          from { filter: drop-shadow(0 0 7px rgba(34, 211, 238, .8)) drop-shadow(0 0 14px rgba(14, 165, 233, .55)); }
+          to { filter: drop-shadow(0 0 12px rgba(34, 211, 238, 1)) drop-shadow(0 0 24px rgba(14, 165, 233, .95)); }
+        }
+        .treasure-confetti-piece { animation: treasure-confetti-fall 4s ease-in forwards; }
+        .treasure-token { animation: treasure-token-pop 4.2s cubic-bezier(.2,.8,.2,1) forwards; }
+        .treasure-prize-gem {
+          animation: treasure-prize-gem-pop 700ms cubic-bezier(.2,.8,.2,1) both, treasure-prize-gem-glow 1.2s ease-in-out 700ms infinite alternate;
+          filter: drop-shadow(0 0 7px rgba(34, 211, 238, .95)) drop-shadow(0 0 16px rgba(14, 165, 233, .75));
+        }
+        .treasure-chest-grid {
+          display: grid;
+          align-items: center;
+          justify-items: center;
+          gap: clamp(.25rem, 1.2vw, 1.25rem);
+          width: 100%;
+          height: 100%;
+          min-height: 0;
+        }
+        .treasure-chest-position {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100%;
+          min-width: 0;
+          min-height: 0;
+        }
+        .treasure-chest-button {
+          width: min(100%, 30svh);
+          max-width: 100%;
+          max-height: 100%;
+          aspect-ratio: 1.16;
+        }
+      `}</style>
 
-      {/* Top-right: restart + X */}
-      <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+      {foundTreasure && (
+        <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 56 }, (_, index) => (
+            <span
+              key={index}
+              className="treasure-confetti-piece absolute top-0 h-4 w-2.5 rounded-sm"
+              style={{
+                left: `${(index * 37) % 100}%`,
+                backgroundColor: ['#fbbf24', '#f43f5e', '#38bdf8', '#34d399', '#c084fc'][index % 5],
+                animationDelay: `${(index % 10) * 70}ms`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
+        {foundTreasure && (
+          <button
+            onClick={startNewRound}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-md transition-colors hover:bg-gray-50 active:scale-95"
+            title="New round"
+            aria-label="New round"
+          >
+            <RotateCcw className="h-5 w-5" />
+          </button>
+        )}
         <button
           onClick={resetToStep1}
-          disabled={!victory}
-          className={`w-9 h-9 rounded-full flex items-center justify-center shadow-sm transition-colors active:scale-95 ${
-            victory
-              ? 'bg-green-500 text-white hover:bg-green-600'
-              : 'bg-white/40 text-gray-500 border border-white/60 cursor-not-allowed'
-          }`}
-          title={victory ? 'Play again' : 'Find the treasure first'}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-md transition-colors hover:bg-gray-50 active:scale-95"
+          title="Start over"
+          aria-label="Start over"
         >
-          <Sparkles className="w-5 h-5" />
+          <ArrowLeft className="h-5 w-5" />
         </button>
         <button
           onClick={onClose}
-          className="w-9 h-9 rounded-full bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 flex items-center justify-center shadow-sm transition-colors active:scale-95"
-          title="Exit game"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-md transition-colors hover:bg-gray-50 active:scale-95"
+          title="Exit"
+          aria-label="Exit"
         >
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Rocks grid */}
-      <div className="absolute inset-0 flex items-center justify-center px-4 pt-14 pb-4">
-        <div className="grid grid-cols-5 gap-3 sm:gap-5 w-full max-w-3xl">
-          {rocks.map((rock, index) => (
-            <div key={index} className="relative h-24 sm:h-28" onClick={() => handleRockTap(index)}>
-              {/* What's behind the rock, fading in as it lifts */}
-              <div
-                className={`absolute inset-x-2 bottom-1 top-1 flex items-center justify-center transition-all duration-700 ${
-                  rock.lifted ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
-                }`}
-              >
-                <div className="w-16 h-16 sm:w-20 sm:h-20">
-                  <FlashcardImage
-                    word={rock.target.word}
-                    category={categoryForSource(rock.target.source)}
-                    subId={rock.target.source.subId}
-                    groupId={rock.target.source.groupId}
-                  />
-                </div>
-              </div>
-
-              {/* The rock itself, tilting and rising as it lifts away */}
-              <div
-                className={`absolute inset-0 transition-all duration-700 ease-out ${
-                  rock.lifted ? 'opacity-0 -translate-y-10 rotate-12 scale-75' : 'opacity-100'
-                }`}
-              >
-                <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md">
-                  <path
-                    d={ROCK_SHAPES[rock.shape]}
-                    fill={ROCK_FILLS[rock.shape]}
-                    stroke={ROCK_STROKES[rock.shape]}
-                    strokeWidth="3"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {/* Small hint of the target word image on the rock face */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-9 h-9 sm:w-11 sm:h-11 opacity-80 rounded-md overflow-hidden">
-                    <FlashcardImage
-                      word={rock.target.word}
-                      category={categoryForSource(rock.target.source)}
-                      subId={rock.target.source.subId}
-                      groupId={rock.target.source.groupId}
-                    />
-                  </div>
-                </div>
-              </div>
+      <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 pb-2 pt-14 sm:px-4 sm:pb-3 sm:pt-14">
+        <div
+          className="treasure-chest-grid"
+          style={{
+            gridTemplateColumns: `repeat(${boxCount / 3}, minmax(0, 1fr))`,
+            gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
+          }}
+        >
+          {chestTargets?.map((target, index) => (
+            <div key={index} className="treasure-chest-position relative">
+              <TreasureChest
+                index={index}
+                target={target}
+                opened={openedChests.has(index)}
+                winner={index === treasureIndex}
+                disabled={revealIndex !== null || foundTreasure}
+                hideTargetImage={revealIndex === index && revealPhase !== 'opening'}
+                imageTucked={revealIndex === index && revealPhase === 'opening'}
+                buttonRef={(button) => { chestRefs.current[index] = button; }}
+                onClick={() => openChest(index)}
+              />
             </div>
           ))}
         </div>
-      </div>
 
-      {/* Bottom-right stats */}
-      <div className="absolute bottom-4 right-4 flex flex-col gap-1.5 items-end z-30">
-        <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-green-50 text-green-700 border border-green-200 shadow-sm">
-          <Check className="w-3 h-3" />
-          <span className="text-xs font-bold tabular-nums">{correctCount}</span>
-        </div>
-        <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-orange-50 text-orange-700 border border-orange-200 shadow-sm">
-          <Minus className="w-3 h-3" />
-          <span className="text-xs font-bold tabular-nums">{tryCount}</span>
-        </div>
-        <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
-          <Trophy className="w-3 h-3" />
-          <span className="text-xs font-bold tabular-nums">{accuracy}%</span>
-        </div>
-      </div>
+        <DataPillWidget
+          correct={correct}
+          tries={tries}
+          dockedLeft={pillLeft}
+          onToggleSide={() => setPillLeft((current) => !current)}
+          visible={showData}
+          onToggleVisible={() => setShowData((current) => !current)}
+        />
+      </main>
 
-      {/* Flashcard evaluation modal: check/dash only record data, card stays open */}
-      {scoringRock && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden relative">
-            <button
-              onClick={revealRock}
-              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-gray-900/70 hover:bg-gray-900/90 text-white flex items-center justify-center backdrop-blur shadow transition-colors"
-              title="Close and reveal what's behind"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="flex-1 min-h-0 aspect-square max-h-[60vh]">
-              <FlashcardImage
-                word={scoringRock.target.word}
-                category={categoryForSource(scoringRock.target.source)}
-                subId={scoringRock.target.source.subId}
-                groupId={scoringRock.target.source.groupId}
-              />
+      {revealIndex !== null && activeTarget && anchorRect && revealPhase &&
+        createPortal(
+          revealPhase === 'ready' ? (
+            <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/30">
+              <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+                <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-gray-100">
+                  <button
+                    onClick={closeReveal}
+                    className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-600 shadow-md transition-colors hover:bg-white active:scale-95"
+                    title="Close"
+                    aria-label="Close word card"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                  <div className="flex aspect-square max-h-[48svh] items-center justify-center overflow-hidden bg-white">
+                    <div className="flex h-full w-full items-center justify-center p-4">
+                      <TargetImage target={activeTarget} className="max-h-full max-w-full" />
+                    </div>
+                  </div>
+                  <div className="shrink-0 px-6 py-3 text-center">
+                    <h2 className="text-xl font-medium tracking-tight text-gray-800 sm:text-2xl">
+                      {formatWordDisplay(activeTarget.word, activeTarget.category.id, activeTarget.subId)}
+                    </h2>
+                  </div>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center justify-center gap-4 px-4 py-5">
+                <button
+                  onClick={() => scoreChest(true)}
+                  className="flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition-all hover:bg-green-600 active:scale-95"
+                  title="Correct"
+                  aria-label="Correct"
+                >
+                  <Check className="h-7 w-7" />
+                </button>
+                <button
+                  onClick={() => scoreChest(false)}
+                  className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg transition-all hover:bg-orange-600 active:scale-95"
+                  title="Try again"
+                  aria-label="Try again"
+                >
+                  <Minus className="h-7 w-7" />
+                </button>
+              </div>
             </div>
-
-            <div className="shrink-0 flex items-center justify-center gap-3 px-4 py-4 border-t border-gray-100 bg-gray-50">
-              <button
-                onClick={scoreTry}
-                className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Try again"
+          ) : (
+            <div className="pointer-events-none fixed inset-0 z-[100]" style={{ zIndex: 100 }}>
+              <div
+                className="fixed flex items-center justify-center overflow-hidden"
+                style={
+                  revealPhase === 'opening'
+                    ? {
+                        zIndex: 101,
+                        left: anchorRect.left + anchorRect.width * 0.31,
+                        top: anchorRect.top + anchorRect.height * 0.35,
+                        width: anchorRect.width * 0.38,
+                        height: anchorRect.height * 0.2,
+                        transform: 'none',
+                        opacity: 0,
+                        transition: 'all 450ms cubic-bezier(.34,1.56,.64,1)',
+                      }
+                    : {
+                        zIndex: 101,
+                        left: '50%',
+                        top: '50%',
+                        width: 'min(88vw, 448px)',
+                        height: 'min(48svh, 448px)',
+                        transform: 'translate(-50%, -50%)',
+                        opacity: 1,
+                        transition: 'all 450ms cubic-bezier(.34,1.56,.64,1)',
+                      }
+                }
               >
-                <Minus className="w-6 h-6" />
-              </button>
-              <button
-                onClick={scoreCorrect}
-                className="w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Correct"
-              >
-                <Check className="w-6 h-6" />
-              </button>
+                <TargetImage target={activeTarget} className="h-full w-full" />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Victory celebration: shiny treasure grows toward screen center */}
-      {victory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-          <div className="pointer-events-auto bg-white/95 rounded-3xl shadow-2xl px-10 py-8 text-center backdrop-blur">
-            <div className="relative w-28 h-28 mx-auto mb-4">
-              <div className="absolute inset-0 animate-ping rounded-full bg-yellow-300/60" />
-              <Gem className="relative w-full h-full text-yellow-500 drop-shadow-lg" />
-            </div>
-            <h3 className="text-2xl font-black text-gray-900">Treasure found!</h3>
-            <p className="text-sm text-gray-600 mt-1">
-              It was under <span className="font-bold capitalize">{victoryWord(rocks)}</span>
-            </p>
-          </div>
-        </div>
-      )}
+          ),
+          document.body,
+        )}
     </div>
   );
-}
-
-function victoryWord(rocks: Rock[]): string {
-  return rocks.find((r) => r.hasTreasure)?.target.word ?? '';
 }
