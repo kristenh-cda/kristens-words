@@ -28,9 +28,9 @@ type Step = 1 | 2 | 3;
 type Speed = 'easy' | 'medium' | 'hard';
 
 const SPEEDS: { id: Speed; label: string; hint: string; popupMs: number }[] = [
-  { id: 'easy', label: 'Easy', hint: '2.5s popup', popupMs: 2500 },
-  { id: 'medium', label: 'Medium', hint: '1.8s popup', popupMs: 1800 },
-  { id: 'hard', label: 'Hard', hint: '1.2s popup', popupMs: 1200 },
+  { id: 'easy', label: 'Easy', hint: '1.5s popup', popupMs: 1500 },
+  { id: 'medium', label: 'Medium', hint: '1s popup', popupMs: 1000 },
+  { id: 'hard', label: 'Hard', hint: '0.6s popup', popupMs: 600 },
 ];
 
 const GRID_OPTIONS = [

@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
 import {
   downloadOfflineImages,
   inspectOfflineImages,
+  refreshPreviouslyMissingOfflineImages,
   type OfflineImageProgress,
 } from '@/lib/offlineImageSync';
 
 export function OfflineImageSyncButton() {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [progress, setProgress] = useState<OfflineImageProgress | null>(null);
+  const downloadInProgress = useRef(false);
 
   const refreshProgress = useCallback(async () => {
     try {
+      if (navigator.onLine) await refreshPreviouslyMissingOfflineImages();
       setProgress(await inspectOfflineImages());
     } catch (error) {
       console.warn('Could not inspect cached offline images.', error);
@@ -21,6 +24,7 @@ export function OfflineImageSyncButton() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
+      setProgress(null);
       void refreshProgress();
     };
     const handleOffline = () => setIsOnline(false);
@@ -35,6 +39,8 @@ export function OfflineImageSyncButton() {
   }, [refreshProgress]);
 
   const startDownload = async () => {
+    if (downloadInProgress.current || !isOnline || progress?.isDownloading) return;
+    downloadInProgress.current = true;
     setProgress((current) => current && { ...current, isDownloading: true, failedItems: [] });
     try {
       const result = await downloadOfflineImages(setProgress);
@@ -44,6 +50,8 @@ export function OfflineImageSyncButton() {
     } catch (error) {
       console.warn('Offline image download failed.', error);
       await refreshProgress();
+    } finally {
+      downloadInProgress.current = false;
     }
   };
 

@@ -16,6 +16,7 @@ import {
 export const OFFLINE_IMAGE_CACHE_NAME = 'kristens-words-images-v1';
 const R2_HOST = 'pub-c53fff4920214dd59d4a14590b17acae.r2.dev';
 const BATCH_SIZE = 7;
+const IMAGE_REQUEST_TIMEOUT_MS = 15_000;
 const MISSING_ITEMS_STORAGE_KEY = 'kristens-words-offline-image-missing-v1';
 const STATIC_R2_IMAGE_URLS = [
   'https://pub-c53fff4920214dd59d4a14590b17acae.r2.dev/seasonal/background.jpg',
@@ -123,6 +124,51 @@ function findCachedCandidate(item: CatalogItem, cachedUrls: Set<string>): string
   return item.candidates.find((url) => cachedUrls.has(url));
 }
 
+async function fetchImageCandidate(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), IMAGE_REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { cache: 'no-cache', mode: 'cors', signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+export async function refreshPreviouslyMissingOfflineImages(): Promise<void> {
+  const missingItems = readMissingItems();
+  if (missingItems.size === 0 || navigator.onLine === false) return;
+
+  const catalogItems = catalog.filter((item) => missingItems.has(item.key));
+  let changed = false;
+  for (let start = 0; start < catalogItems.length; start += BATCH_SIZE) {
+    const batch = catalogItems.slice(start, start + BATCH_SIZE);
+    const newlyAvailable = await Promise.all(batch.map(async (item) => {
+      for (const url of item.candidates) {
+        try {
+          const response = await fetchImageCandidate(url);
+          if (response.status === 200 && response.type !== 'opaque') {
+            await response.body?.cancel().catch(() => {});
+            return item.key;
+          }
+          if (response.status !== 404) return null;
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    }));
+
+    for (const key of newlyAvailable) {
+      if (key) {
+        missingItems.delete(key);
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) saveMissingItems(missingItems);
+}
+
 export async function inspectOfflineImages(): Promise<OfflineImageProgress> {
   if (!('caches' in globalThis)) {
     return {
@@ -163,27 +209,27 @@ async function fetchFirstAvailableCandidate(
       return { kind: 'found', url };
     }
 
-      let response: Response;
+    let response: Response;
     try {
-        response = await fetch(url, { cache: 'no-cache', mode: 'cors' });
+      response = await fetchImageCandidate(url);
     } catch {
       everyCandidateWasMissing = false;
-        failedUrls.push(url);
-        continue;
-      }
-
-      if (response.status === 200 && response.type !== 'opaque') {
-        try {
-          await cache.put(url, response.clone());
-          return { kind: 'found', url };
-        } catch {
-          return { kind: 'failed', urls: [url] };
-        }
+      failedUrls.push(url);
+      continue;
     }
-      if (response.status !== 404) {
-        everyCandidateWasMissing = false;
-        failedUrls.push(url);
+
+    if (response.status === 200 && response.type !== 'opaque') {
+      try {
+        await cache.put(url, response.clone());
+        return { kind: 'found', url };
+      } catch {
+        return { kind: 'failed', urls: [url] };
       }
+    }
+    if (response.status !== 404) {
+      everyCandidateWasMissing = false;
+      failedUrls.push(url);
+    }
   }
   return everyCandidateWasMissing ? { kind: 'missing' } : { kind: 'failed', urls: failedUrls };
 }
