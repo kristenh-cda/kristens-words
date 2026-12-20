@@ -265,7 +265,7 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
     { name: 'Hidden Treasure', icon: <TreasureChestIcon />, launch: onLaunchHiddenTreasure },
     { name: 'Feed the Puppy', icon: <PuppyIcon />, launch: onLaunchFeedPuppy },
     { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
-    { name: 'Spot the Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
+    { name: 'Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
   ];
 
   return (
