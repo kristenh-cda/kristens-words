@@ -37,6 +37,7 @@ import { HiddenTreasureGame } from '@/components/games/HiddenTreasureGame';
 import { SpinnerGame } from '@/components/games/SpinnerGame';
 import { FeedThePuppyGame } from '@/components/games/FeedThePuppyGame';
 import { BoardGame } from '@/components/games/BoardGame';
+import { SpotTheOddOneOutGame } from '@/components/games/SpotTheOddOneOutGame';
 import {
   FlashcardSettingsOverlay,
   SettingsIconButton,
@@ -115,6 +116,7 @@ export default function App() {
   const [showSpinner, setShowSpinner] = useState(false);
   const [showFeedPuppy, setShowFeedPuppy] = useState(false);
   const [showBoardGame, setShowBoardGame] = useState(false);
+  const [showOddOneOut, setShowOddOneOut] = useState(false);
   const [activeScene, setActiveScene] = useState<string | null>(null);
   const [sceneGridMode, setSceneGridMode] = useState<'scenes' | 'hide' | 'custom'>('scenes');
   const [hidePlayers, setHidePlayers] = useState<[Player, Player] | null>(null);
@@ -1078,6 +1080,10 @@ export default function App() {
             setShowActivities(false);
             setShowBoardGame(true);
           }}
+          onLaunchOddOneOut={() => {
+            setShowActivities(false);
+            setShowOddOneOut(true);
+          }}
         />
       )}
 
@@ -1100,6 +1106,8 @@ export default function App() {
       {showFeedPuppy && <FeedThePuppyGame mode={mode} onClose={() => setShowFeedPuppy(false)} />}
 
       {showBoardGame && <BoardGame mode={mode} onClose={() => setShowBoardGame(false)} />}
+
+      {showOddOneOut && <SpotTheOddOneOutGame mode={mode} onClose={() => setShowOddOneOut(false)} />}
     </div>
   );
 }

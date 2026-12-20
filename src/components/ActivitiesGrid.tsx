@@ -13,6 +13,7 @@ type Props = {
   onLaunchHiddenTreasure: () => void;
   onLaunchFeedPuppy: () => void;
   onLaunchBoardGame: () => void;
+  onLaunchOddOneOut: () => void;
 };
 
 type Activity = {
@@ -229,7 +230,22 @@ function BoardGameIcon() {
   );
 }
 
-export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame }: Props) {
+function OddOneOutIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <rect x="7" y="7" width="21" height="21" rx="6" fill="#dbeafe" stroke="#60a5fa" strokeWidth="2" />
+      <rect x="36" y="7" width="21" height="21" rx="6" fill="#dcfce7" stroke="#4ade80" strokeWidth="2" />
+      <rect x="7" y="36" width="21" height="21" rx="6" fill="#fce7f3" stroke="#f472b6" strokeWidth="2" />
+      <rect x="36" y="36" width="21" height="21" rx="6" fill="#fef3c7" stroke="#f59e0b" strokeWidth="2" />
+      <circle cx="17.5" cy="17.5" r="5" fill="#3b82f6" />
+      <circle cx="46.5" cy="17.5" r="5" fill="#22c55e" />
+      <circle cx="17.5" cy="46.5" r="5" fill="#ec4899" />
+      <path d="M42 47h9M46.5 42.5v9" stroke="#d97706" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -249,6 +265,7 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
     { name: 'Hidden Treasure', icon: <TreasureChestIcon />, launch: onLaunchHiddenTreasure },
     { name: 'Feed the Puppy', icon: <PuppyIcon />, launch: onLaunchFeedPuppy },
     { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
+    { name: 'Spot the Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
   ];
 
   return (
