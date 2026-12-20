@@ -1,0 +1,3157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spot the Odd One Out!</title>
+  <link rel="stylesheet" href="/spot-the-odd-one-out.css" />
+
+  <style>
+    html.embedded-game,
+    html.embedded-game body {
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      overflow: hidden;
+    }
+
+    html.embedded-game #view-menu {
+      display: none !important;
+    }
+
+    :root {
+      --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+      --ink: #33294a;
+      --ink-soft: #6b5e82;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(219, 234, 254, 0.9) 0%, transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(252, 231, 243, 0.85) 0%, transparent 38%),
+        radial-gradient(circle at 82% 88%, rgba(220, 252, 231, 0.85) 0%, transparent 42%),
+        radial-gradient(circle at 16% 85%, rgba(254, 249, 195, 0.85) 0%, transparent 40%),
+        #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Subtle tactile 3D button style */
+    .btn-toy {
+      font-family: var(--font-display);
+      border-width: 2.5px;
+      border-style: solid;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .btn-toy:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .btn-toy:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+    }
+    .btn-toy:focus-visible {
+      outline: 3px solid #6366f1;
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      border-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #047857, 0 8px 18px rgba(16, 185, 129, 0.28);
+    }
+    .btn-primary:active:not(:disabled) {
+      box-shadow: 0 2px 0 #047857;
+    }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 100%);
+      border-color: #7c3aed;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #6d28d9, 0 8px 18px rgba(139, 92, 246, 0.25);
+    }
+    .btn-purple:active:not(:disabled) {
+      box-shadow: 0 2px 0 #6d28d9;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+      border-color: #d97706;
+      color: #451a03;
+      box-shadow: 0 5px 0 #b45309, 0 8px 18px rgba(245, 158, 11, 0.24);
+    }
+    .btn-amber:active:not(:disabled) {
+      box-shadow: 0 2px 0 #b45309;
+    }
+
+    .btn-white {
+      background: #ffffff;
+      border-color: #dfd8ee;
+      color: var(--ink);
+      box-shadow: 0 4px 0 #d4c8e8;
+    }
+    .btn-white:active:not(:disabled) {
+      box-shadow: 0 1px 0 #d4c8e8;
+    }
+
+    /* Segmented option pills */
+    .pill-opt {
+      font-family: var(--font-display);
+      border: 2px solid #e2daf0;
+      background: #ffffff;
+      color: #5b4e73;
+      box-shadow: 0 3px 0 #e2daf0;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.12s ease;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .pill-opt:hover {
+      transform: translateY(-1px);
+      background: #faf7ff;
+    }
+    .pill-opt.active {
+      background: #7c3aed;
+      border-color: #6d28d9;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #5b21b6;
+    }
+    .pill-opt.active-green {
+      background: #10b981;
+      border-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #047857;
+    }
+    .pill-opt.active-amber {
+      background: #f59e0b;
+      border-color: #d97706;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #b45309;
+    }
+
+    /* Theme selection cards */
+    .theme-card {
+      background: #ffffff;
+      border: 2.5px solid #e7e0f5;
+      border-radius: 1.5rem;
+      box-shadow: 0 5px 0 rgba(139, 121, 173, 0.18), 0 8px 18px rgba(74, 58, 108, 0.06);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      position: relative;
+      overflow: hidden;
+    }
+    .theme-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      border-color: #a78bfa;
+      box-shadow: 0 8px 0 rgba(139, 92, 246, 0.22), 0 12px 24px rgba(124, 58, 237, 0.12);
+    }
+    .theme-card:active {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 2px 0 rgba(139, 92, 246, 0.22);
+    }
+    .theme-card.selected-multi {
+      border-color: #10b981;
+      background: #f0fdf4;
+      box-shadow: 0 6px 0 rgba(16, 185, 129, 0.35), 0 10px 22px rgba(16, 185, 129, 0.16);
+    }
+
+    /* Game board tile */
+    .game-tile {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border: 3px solid #e6def5;
+      border-radius: 1.5rem;
+      box-shadow: 0 6px 0 #d9cef0, 0 8px 16px rgba(51, 41, 74, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, box-shadow 0.15s ease, opacity 0.28s ease, filter 0.28s ease, background-color 0.2s ease;
+      padding: 6%;
+      animation: popInTile 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+    .game-tile:hover:not(.locked) {
+      transform: translateY(-3px) scale(1.03);
+      z-index: 20;
+      border-color: #a78bfa;
+      box-shadow: 0 8px 0 #c4b5fd, 0 12px 20px rgba(124, 58, 237, 0.12);
+    }
+    .game-tile:active:not(.locked) {
+      transform: translateY(3px) scale(0.96);
+      z-index: 20;
+      box-shadow: 0 2px 0 #c4b5fd;
+    }
+    .game-tile svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .game-tile .emoji-glyph {
+      font-size: clamp(2.4rem, 9.5vw, 5.2rem);
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.08));
+    }
+    .grid-15 .game-tile .emoji-glyph {
+      font-size: clamp(1.8rem, 6.2vw, 3.8rem);
+    }
+    .grid-20 .game-tile .emoji-glyph {
+      font-size: clamp(1.5rem, 5.2vw, 3.2rem);
+    }
+    .grid-9 .game-tile .emoji-glyph {
+      font-size: clamp(3rem, 11vw, 5.8rem);
+    }
+
+    /* Dimmed sibling tiles after winning the round */
+    .game-tile.dimmed {
+      opacity: 0.38;
+      transform: scale(0.94);
+      filter: saturate(0.55);
+      box-shadow: 0 3px 0 #e2daf0;
+    }
+
+    /* Correct odd-one-out celebration state */
+    .game-tile.winner {
+      background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 7px 0 #d97706, 0 0 0 6px rgba(251, 191, 36, 0.35), 0 16px 32px rgba(245, 158, 11, 0.32);
+      z-index: 30;
+      animation: winnerBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+    }
+
+    /* Gentle wiggle on wrong tap */
+    .game-tile.wrong-shake {
+      border-color: #fda4af;
+      background: #fff1f2;
+      box-shadow: 0 4px 0 #fecdd3;
+      animation: gentleWobble 0.42s ease;
+    }
+
+    /* Clue shimmer glow when user taps Clue */
+    .game-tile.clue-glow {
+      border-color: #fbbf24;
+      background: #fffbeb;
+      box-shadow: 0 6px 0 #f59e0b, 0 0 0 5px rgba(251, 191, 36, 0.35);
+      animation: cluePulse 0.9s ease-in-out infinite;
+    }
+
+    /* Hero floating animation */
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    .float-slow-delay {
+      animation: floatSlow 3.8s ease-in-out 0.6s infinite;
+    }
+
+    @keyframes popInTile {
+      0% {
+        opacity: 0;
+        transform: scale(0.55) translateY(12px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes winnerBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.18) rotate(-4deg); }
+      65% { transform: scale(1.08) rotate(3deg); }
+      100% { transform: scale(1.11) rotate(0deg); }
+    }
+
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-2.5deg); }
+      45% { transform: translateX(6px) rotate(2.5deg); }
+      70% { transform: translateX(-3px) rotate(-1deg); }
+    }
+
+    @keyframes cluePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.06) rotate(-3deg); }
+      50% { transform: scale(1.03) rotate(0deg); }
+      75% { transform: scale(1.06) rotate(3deg); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+
+    /* Confetti overlay canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Smooth thin scroll for category strip on narrow phones */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Floating sticky bar for multi-pick */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid #e7e0f5;
+      box-shadow: 0 8px 28px rgba(76, 54, 118, 0.12);
+    }
+
+    /* Subtle pulse on auto-next progress bar */
+    #auto-next-fill {
+      transition: width linear;
+    }
+
+    /* Renamed from size-* to board-* so Tailwind's size-* utility never collapses the board */
+    .board-frame {
+      width: 100%;
+      height: auto;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .board-frame.board-9 {
+      max-width: 540px;
+    }
+    .board-frame.board-12 {
+      max-width: 680px;
+    }
+    .board-frame.board-15,
+    .board-frame.board-20 {
+      max-width: 900px;
+    }
+
+    /* Explicit grid rules keep every board size predictable. */
+    #game-grid {
+      display: grid;
+      width: 100%;
+    }
+    #game-grid.grid-9 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    #game-grid.grid-12 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+    @media (min-width: 640px) {
+      #game-grid.grid-12 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+    }
+    #game-grid.grid-15 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+    }
+    @media (min-width: 640px) {
+      #game-grid.grid-15 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+    }
+    #game-grid.grid-20 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+    }
+    @media (min-width: 640px) {
+      #game-grid.grid-20 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+      }
+    }
+    html.embedded-game,
+    html.embedded-game body {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    html.embedded-game body {
+      background: #f7f4ff;
+    }
+    html.embedded-game #app {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    html.embedded-game #view-menu {
+      display: none !important;
+    }
+    html.embedded-game #view-game {
+      position: fixed;
+      inset: 44px 0 0;
+      display: flex;
+      min-height: 0;
+      height: auto;
+      gap: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+    html.embedded-game #game-header {
+      position: fixed;
+      z-index: 40;
+      inset: 0 0 auto;
+      height: 44px;
+      width: 100%;
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      border: 0;
+      border-bottom: 1px solid #e8e1f3;
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 0 10px;
+      box-shadow: 0 2px 8px rgba(51, 41, 74, 0.08);
+    }
+    html.embedded-game #game-header .legacy-game-title,
+    html.embedded-game #prompt-area,
+    html.embedded-game #legacy-game-controls,
+    html.embedded-game #legacy-round-footer {
+      display: none !important;
+    }
+    html.embedded-game #game-header-left {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      align-items: center;
+      gap: 8px;
+    }
+    html.embedded-game #game-round-title {
+      max-width: clamp(64px, 22vw, 180px);
+      overflow: hidden;
+      color: #51416f;
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    html.embedded-game #btn-header-next:not(.hidden) {
+      position: absolute;
+      left: 50%;
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      transform: translateX(-50%);
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      padding: 0;
+      color: #16a34a;
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    html.embedded-game #game-header-stats {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 2px;
+    }
+    @media (max-width: 400px) {
+      html.embedded-game #game-header {
+        gap: 4px;
+        padding: 0 5px;
+      }
+      html.embedded-game #game-header-left {
+        gap: 4px;
+      }
+      html.embedded-game #game-round-title {
+        max-width: clamp(48px, 18vw, 70px);
+        font-size: 12px;
+      }
+      html.embedded-game #game-header-stats {
+        gap: 0;
+      }
+      html.embedded-game #stat-progress-pill,
+      html.embedded-game #stat-streak-pill {
+        padding: 0 2px;
+        font-size: 10px;
+      }
+      html.embedded-game #btn-header-next {
+        width: 30px;
+        height: 30px;
+        font-size: 23px;
+      }
+    }
+    html.embedded-game #btn-back-menu {
+      display: flex;
+      width: 30px;
+      height: 30px;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #51416f;
+      font-size: 24px;
+      line-height: 1;
+      padding: 0;
+      box-shadow: none;
+    }
+    html.embedded-game #stat-progress-pill,
+    html.embedded-game #stat-streak-pill {
+      display: flex !important;
+      height: 28px;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      padding: 0 5px;
+      color: #51416f;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    html.embedded-game #game-options {
+      position: relative;
+      flex: none;
+    }
+    html.embedded-game #btn-game-options {
+      display: flex;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #51416f;
+      font-size: 22px;
+    }
+    html.embedded-game #game-options-menu {
+      position: absolute;
+      top: 37px;
+      left: 0;
+      z-index: 50;
+      display: flex;
+      width: 190px;
+      flex-direction: column;
+      gap: 3px;
+      border: 1px solid #e5deef;
+      border-radius: 12px;
+      background: white;
+      padding: 6px;
+      box-shadow: 0 8px 24px rgba(51, 41, 74, 0.18);
+    }
+    html.embedded-game #game-options-menu.hidden,
+    html.embedded-game #difficulty-options.hidden,
+    html.embedded-game #grid-size-options.hidden {
+      display: none !important;
+    }
+    html.embedded-game #game-options-menu button,
+    html.embedded-game #difficulty-options button,
+    html.embedded-game #grid-size-options button {
+      min-height: 34px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      padding: 6px 9px;
+      color: #3e3155;
+      text-align: left;
+      font-size: 13px;
+    }
+    html.embedded-game #game-options-menu button:hover,
+    html.embedded-game #difficulty-options button:hover,
+    html.embedded-game #grid-size-options button:hover {
+      background: #f3effa;
+    }
+    html.embedded-game #difficulty-options,
+    html.embedded-game #grid-size-options {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid #eee9f5;
+      padding-top: 4px;
+    }
+    html:not(.embedded-game) #btn-header-next {
+      display: none !important;
+    }
+    html.embedded-game #game-main {
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      align-items: stretch;
+      justify-content: center;
+      overflow: hidden;
+      padding: clamp(12px, 2vw, 20px);
+    }
+    html.embedded-game #board-frame {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+    html.embedded-game #game-grid {
+      height: 100%;
+      max-height: 100%;
+      box-sizing: border-box;
+      align-content: center;
+      justify-content: center;
+      gap: clamp(6px, 1.2vw, 14px);
+      grid-auto-rows: minmax(0, 1fr);
+      overflow: visible;
+      padding: 14px;
+    }
+    html.embedded-game .game-tile {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: auto;
+      padding: 4%;
+    }
+    html.embedded-game .game-tile .emoji-glyph {
+      font-size: clamp(1.7rem, 8vw, 5rem);
+    }
+    html.embedded-game .grid-20 .game-tile .emoji-glyph {
+      font-size: clamp(1.3rem, 6vw, 3.5rem);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Confetti Particle Overlay Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main App Shell -->
+  <div id="app" class="flex-1 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ================================================================ -->
+    <!-- SELECTION / HOME VIEW                                            -->
+    <!-- ================================================================ -->
+    <section id="view-menu" class="view-enter flex-1 flex flex-col gap-5 pb-20">
+
+      <!-- Top Header Card with Hero Frog Showcase -->
+      <header class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col lg:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+          <!-- Cute Mini Showcase: 3 smiling frogs + 1 sleepy frog! -->
+          <div id="hero-showcase" class="flex items-center -space-x-2 sm:-space-x-3 shrink-0 bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3 py-2 shadow-inner">
+            <!-- Populated dynamically via JS -->
+          </div>
+          <div>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#33294a] leading-tight">
+              Spot the Odd One Out!
+            </h1>
+            <p class="text-sm sm:text-base font-bold text-[#6b5e82] mt-0.5">
+              Pick a cute pack below to start playing — can you spot who's different?
+            </p>
+          </div>
+        </div>
+
+        <!-- Score badge + Sound Toggle -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="flex items-center gap-2 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2 shadow-sm">
+            <span class="text-xl" aria-hidden="true">⭐</span>
+            <div class="leading-tight">
+              <div class="text-[11px] uppercase tracking-wider font-extrabold text-amber-700">Found</div>
+              <div id="menu-total-found" class="font-display text-lg font-bold text-amber-900">0</div>
+            </div>
+          </div>
+          <button id="btn-sound-menu" type="button" aria-label="Toggle sound" class="btn-toy btn-white rounded-2xl w-12 h-12 flex items-center justify-center text-xl">
+            🔊
+          </button>
+        </div>
+      </header>
+
+      <!-- Quick Play Options Bar (Grid Size, Difficulty, Round Mode, Actions) -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+          <!-- Grid Size Selector -->
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#6b5e82] pl-1">Grid Size</span>
+            <div class="flex gap-2" role="group" aria-label="Grid Size">
+              <button type="button" data-grid="9" class="pill-opt flex-1 rounded-2xl py-2 px-3 text-sm sm:text-base font-bold">
+                9 <span class="text-xs opacity-80 block sm:inline">3×3</span>
+              </button>
+              <button type="button" data-grid="12" class="pill-opt flex-1 rounded-2xl py-2 px-3 text-sm sm:text-base font-bold">
+                12 <span class="text-xs opacity-80 block sm:inline">4×3</span>
+              </button>
+              <button type="button" data-grid="15" class="pill-opt flex-1 rounded-2xl py-2 px-3 text-sm sm:text-base font-bold">
+                15 <span class="text-xs opacity-80 block sm:inline">5×3</span>
+              </button>
+              <button type="button" data-grid="20" class="pill-opt flex-1 rounded-2xl py-2 px-3 text-sm sm:text-base font-bold">
+                20 <span class="text-xs opacity-80 block sm:inline">5×4</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty Selector -->
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#6b5e82] pl-1">Difference Level</span>
+            <div class="flex gap-1.5" role="group" aria-label="Difficulty">
+              <button type="button" data-diff="easy" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                Easy
+              </button>
+              <button type="button" data-diff="medium" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                Medium
+              </button>
+              <button type="button" data-diff="tricky" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                Tricky
+              </button>
+              <button type="button" data-diff="mix" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                Mix
+              </button>
+            </div>
+          </div>
+
+          <!-- Game Mode Selector -->
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#6b5e82] pl-1">Game Mode</span>
+            <div class="flex gap-1.5" role="group" aria-label="Game Mode">
+              <button type="button" data-mode="free" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                Free Play
+              </button>
+              <button type="button" data-mode="r5" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                5 Rounds
+              </button>
+              <button type="button" data-mode="r10" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                10 Rounds
+              </button>
+              <button type="button" data-mode="rush" class="pill-opt flex-1 rounded-2xl py-2 px-2 text-xs sm:text-sm font-bold">
+                60s Rush
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider + Quick Action Launchers -->
+        <div class="border-t border-purple-100 pt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <!-- Category Filter Tabs -->
+          <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <button type="button" data-cat="all" class="pill-opt active rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap">
+              All Packs (30)
+            </button>
+            <button type="button" data-cat="animals" class="pill-opt rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap">
+              🐸 Animals (12)
+            </button>
+            <button type="button" data-cat="nature" class="pill-opt rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap">
+              🌻 Nature & Bugs (6)
+            </button>
+            <button type="button" data-cat="treats" class="pill-opt rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap">
+              🧁 Treats & Fun (6)
+            </button>
+            <button type="button" data-cat="emoji" class="pill-opt rounded-full px-4 py-1.5 text-sm font-bold whitespace-nowrap">
+              😄 Emoji Pairs (6)
+            </button>
+          </div>
+
+          <!-- Action Buttons: Multi-Pick + Random Mix -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button id="btn-multi-toggle" type="button" class="btn-toy btn-white rounded-2xl px-4 py-2 text-sm font-bold flex items-center gap-1.5">
+              <span>☑️</span>
+              <span id="multi-toggle-label">Pick Multiple</span>
+            </button>
+            <button id="btn-random-mix" type="button" class="btn-toy btn-purple rounded-2xl px-5 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5">
+              <span>🎲</span>
+              <span>Surprise Mix!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Tip when Multi-Pick mode is active -->
+      <div id="multi-hint-bar" class="hidden bg-emerald-50 border-2 border-emerald-200 text-emerald-800 rounded-2xl px-4 py-2.5 text-sm font-bold flex items-center justify-between gap-2">
+        <span>Tap any packs you want to mix together, then press Play!</span>
+        <button id="btn-multi-clear" type="button" class="text-xs underline font-extrabold hover:text-emerald-950">Clear All</button>
+      </div>
+
+      <!-- Packs Selection Grid -->
+      <div id="theme-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+        <!-- Populated dynamically with all 30 themes -->
+      </div>
+
+      <!-- Sticky bottom launch bar for Multi-Pick Mode -->
+      <div id="multi-play-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-3 py-2 flex items-center gap-3 shadow-2xl">
+        <span id="multi-count-text" class="font-display font-bold text-sm sm:text-base text-[#33294a] pl-3">
+          0 packs selected
+        </span>
+        <button id="btn-multi-start" type="button" class="btn-toy btn-primary rounded-full px-6 py-2.5 text-base font-bold flex items-center gap-2 disabled:opacity-50" disabled>
+          <span>Play!</span>
+          <span>➜</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- ACTIVE GAME VIEW                                                 -->
+    <!-- ================================================================ -->
+    <section id="view-game" class="hidden flex-1 flex flex-col gap-3 sm:gap-4">
+
+      <!-- Game Header Bar -->
+      <header id="game-header" class="glass-panel rounded-3xl px-3 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+        <div id="game-header-left" class="flex items-center gap-2.5 min-w-0">
+          <div id="game-options">
+            <button id="btn-game-options" type="button" aria-label="Game options" aria-expanded="false" aria-controls="game-options-menu">⋮</button>
+            <div id="game-options-menu" class="hidden">
+              <button id="btn-skip-round" type="button"><span id="skip-round-label">Skip this round</span></button>
+              <button id="btn-randomize" type="button">Randomize</button>
+              <button id="btn-change-difficulty" type="button" aria-expanded="false">Change difficulty</button>
+              <div id="difficulty-options" class="hidden">
+                <button type="button" data-game-difficulty="easy">Easy</button>
+                <button type="button" data-game-difficulty="medium">Medium</button>
+                <button type="button" data-game-difficulty="tricky">Hard</button>
+              </div>
+              <button id="btn-change-grid-size" type="button" aria-expanded="false">Change grid size</button>
+              <div id="grid-size-options" class="hidden">
+                <button type="button" data-game-grid-size="9">9</button>
+                <button type="button" data-game-grid-size="12">12</button>
+                <button type="button" data-game-grid-size="15">15</button>
+                <button type="button" data-game-grid-size="20">20</button>
+              </div>
+            </div>
+          </div>
+          <div id="game-round-heading" class="flex min-w-0 items-center gap-1.5">
+            <span id="game-round-title" aria-live="polite"></span>
+            <button id="btn-header-next" type="button" class="hidden" aria-label="Go to next round">&rarr;</button>
+          </div>
+        </div>
+        <div id="game-header-stats" class="flex items-center gap-2">
+          <div id="stat-progress-pill" class="bg-violet-50 border-2 border-violet-200 text-violet-900 rounded-2xl px-3 py-1.5 font-display text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <span id="stat-progress-icon">🌟</span>
+            <span id="stat-progress-text">Found: 0</span>
+          </div>
+          <div id="stat-streak-pill" class="flex bg-amber-50 border-2 border-amber-200 text-amber-900 rounded-2xl px-3 py-1.5 font-display text-sm font-bold items-center gap-1">
+            <span>🔥</span>
+            <span id="stat-streak-text">0</span>
+          </div>
+        </div>
+        <button id="btn-back-menu" type="button" class="btn-toy btn-white rounded-2xl px-3 sm:px-4 py-2 text-sm font-bold flex items-center gap-1.5 shrink-0" title="Exit game" aria-label="Exit game">×</button>
+        <div id="legacy-game-controls" class="flex items-center gap-2">
+          <button id="btn-clue" type="button">Clue</button>
+          <button id="btn-autonext" type="button"><span id="autonext-dot"></span></button>
+          <button id="btn-quick-swap" type="button">Randomize</button>
+          <button id="btn-sound-game" type="button">Sound</button>
+        </div>
+      </header>
+
+      <!-- Prompt / Celebration Status Banner -->
+      <div id="prompt-area" class="flex flex-col items-center justify-center gap-2 min-h-[54px] px-2">
+        <div id="prompt-banner" class="w-full max-w-2xl bg-white/90 border-2 border-purple-100 rounded-full px-5 py-2 shadow-sm text-center transition-all duration-200 flex items-center justify-center gap-2.5 flex-wrap">
+          <span id="prompt-text" class="font-display text-lg sm:text-xl font-semibold text-[#33294a]">
+            Find the odd <span class="text-emerald-600">frog</span> out!
+          </span>
+        </div>
+        <!-- Subtle Auto-Next Progress Bar (visible when auto-advancing) -->
+        <div id="auto-next-track" class="hidden w-48 h-2 bg-purple-100 rounded-full overflow-hidden">
+          <div id="auto-next-fill" class="h-full bg-emerald-400 rounded-full" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- The Main Game Grid -->
+      <main id="game-main" class="flex-1 flex flex-col items-center justify-center px-1 sm:px-2">
+        <div id="board-frame" class="board-frame board-12">
+          <div id="game-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3.5 md:gap-4 w-full">
+            <!-- Tiles populated dynamically -->
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Action Row (Outside Game Grid) -->
+      <footer id="legacy-round-footer" class="flex items-center justify-center gap-3 pt-2 pb-4 min-h-[68px]">
+        <button id="btn-next-round" type="button" class="btn-toy btn-primary rounded-full px-8 py-3 text-lg sm:text-xl font-bold flex items-center gap-2 opacity-0 pointer-events-none scale-95 transition-all duration-200">
+          <span id="next-round-label">Next Round</span>
+          <span>➜</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SUMMARY / VICTORY MODAL (For 5 Rounds, 10 Rounds, 60s Rush)      -->
+    <!-- ================================================================ -->
+    <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-[#23193b]/45 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white border-4 border-amber-300 rounded-[2rem] shadow-2xl max-w-md w-full p-6 sm:p-8 text-center flex flex-col items-center gap-4 view-enter">
+        <div id="summary-emoji" class="text-6xl float-slow">🏆</div>
+        <div>
+          <h2 id="summary-title" class="font-display text-3xl sm:text-4xl font-bold text-[#33294a]">
+            Amazing Job!
+          </h2>
+          <p id="summary-subtitle" class="text-base font-bold text-[#6b5e82] mt-1">
+            You spotted every single odd one out!
+          </p>
+        </div>
+
+        <!-- Score Stats -->
+        <div class="grid grid-cols-3 gap-2.5 w-full mt-1">
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl py-3 px-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Found</div>
+            <div id="sum-found" class="font-display text-2xl font-bold text-emerald-900">5</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl py-3 px-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">First Try</div>
+            <div id="sum-firsttry" class="font-display text-2xl font-bold text-amber-900">5</div>
+          </div>
+          <div class="bg-violet-50 border-2 border-violet-200 rounded-2xl py-3 px-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Time</div>
+            <div id="sum-time" class="font-display text-2xl font-bold text-violet-900">12s</div>
+          </div>
+        </div>
+        <div id="sum-third-label" class="sr-only"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 w-full mt-2">
+          <button id="btn-sum-menu" type="button" class="btn-toy btn-white flex-1 rounded-2xl py-3 text-base font-bold">
+            Pick New Pack
+          </button>
+          <button id="btn-sum-again" type="button" class="btn-toy btn-primary flex-1 rounded-2xl py-3 text-base font-bold">
+            Play Again! 🔄
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- COMPLETE GAME SCRIPT                                               -->
+  <!-- ================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+      const embeddedMode = new URLSearchParams(window.location.search).get('embedded') === '1';
+      if (embeddedMode) document.documentElement.classList.add('embedded-game');
+
+      /* ----------------------------------------------------------------
+       * 1. SOUND ENGINE (Web Audio API — zero external sound URLs!)
+       * ---------------------------------------------------------------- */
+      const AudioFX = {
+        ctx: null,
+        enabled: true,
+
+        ensure() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              this.ctx = new AC();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          } catch (_) {
+            return null;
+          }
+        },
+
+        playTone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.16, delay = 0) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (_) {}
+        },
+
+        click() {
+          this.playTone(540, 680, 0.065, 'triangle', 0.09);
+        },
+
+        wrong() {
+          // Friendly soft wobble boop (never harsh for kids!)
+          this.playTone(280, 210, 0.11, 'sine', 0.11, 0);
+          this.playTone(220, 175, 0.12, 'sine', 0.09, 0.08);
+        },
+
+        found() {
+          // Crisp bubble pop + sparkling ascending chime
+          this.playTone(523.25, 659.25, 0.12, 'triangle', 0.15, 0);     // C5 -> E5
+          this.playTone(659.25, 783.99, 0.14, 'triangle', 0.14, 0.08);  // E5 -> G5
+          this.playTone(1046.5, 1046.5, 0.28, 'sine', 0.13, 0.15);      // C6 sparkle
+        },
+
+        clue() {
+          this.playTone(660, 880, 0.14, 'sine', 0.09, 0);
+          this.playTone(880, 1100, 0.18, 'sine', 0.07, 0.09);
+        },
+
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.1, 0.2, 0.3, 0.48, 0.58];
+          notes.forEach((n, i) => {
+            this.playTone(n, n, i === notes.length - 1 ? 0.55 : 0.16, 'triangle', 0.14, times[i]);
+          });
+        }
+      };
+
+      /* ----------------------------------------------------------------
+       * 2. CONFETTI PARTICLE ENGINE (Crisp High-DPI Canvas Overlay)
+       * ---------------------------------------------------------------- */
+      const Confetti = {
+        canvas: null,
+        ctx: null,
+        particles: [],
+        rafId: null,
+        colors: ['#fbbf24', '#34d399', '#f472b6', '#60a5fa', '#a78bfa', '#fb7185', '#fde047'],
+
+        init() {
+          this.canvas = document.getElementById('confetti-canvas');
+          if (!this.canvas) return;
+          this.ctx = this.canvas.getContext('2d');
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        },
+
+        resize() {
+          if (!this.canvas || !this.ctx) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = Math.floor(window.innerWidth * dpr);
+          this.canvas.height = Math.floor(window.innerHeight * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        },
+
+        burst(x, y, count = 38) {
+          if (!this.ctx) return;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 3 + Math.random() * 7.5;
+            this.particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 3.6,
+              size: 6 + Math.random() * 6,
+              color: this.colors[Math.floor(Math.random() * this.colors.length)],
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.3,
+              gravity: 0.22 + Math.random() * 0.1,
+              drag: 0.985,
+              life: 1,
+              decay: 0.014 + Math.random() * 0.011,
+              shape: Math.random() < 0.35 ? 'circle' : 'rect'
+            });
+          }
+          if (!this.rafId) {
+            this.loop();
+          }
+        },
+
+        cannon() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          this.burst(w * 0.22, h * 0.58, 48);
+          this.burst(w * 0.78, h * 0.58, 48);
+          setTimeout(() => this.burst(w * 0.5, h * 0.35, 55), 220);
+        },
+
+        loop() {
+          if (!this.ctx) return;
+          this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.vx *= p.drag;
+            p.vy *= p.drag;
+            p.vy += p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            p.life -= p.decay;
+
+            if (p.life <= 0 || p.y > window.innerHeight + 30) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            this.ctx.save();
+            this.ctx.globalAlpha = Math.max(0, p.life);
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rot);
+            this.ctx.fillStyle = p.color;
+            if (p.shape === 'circle') {
+              this.ctx.beginPath();
+              this.ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+              this.ctx.fill();
+            } else {
+              this.ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            }
+            this.ctx.restore();
+          }
+          if (this.particles.length > 0) {
+            this.rafId = requestAnimationFrame(() => this.loop());
+          } else {
+            this.rafId = null;
+            this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          }
+        }
+      };
+
+      /* ----------------------------------------------------------------
+       * 3. KAWAII INLINE SVG EXPRESSION & ACCESSORY ENGINE
+       *    Zero ID collisions, razor-sharp on all displays & devices!
+       * ---------------------------------------------------------------- */
+      function drawEyes(cfg) {
+        const {
+          lx, ly, rx, ry, er = 5.6,
+          face = 'smile',
+          eyeColor = '#2e2240',
+          sparkleColor = '#ffffff'
+        } = cfg;
+
+        const openEye = (cx, cy, dx = 0, dy = 0, size = er) => `
+          <circle cx="${cx}" cy="${cy}" r="${size}" fill="${eyeColor}"/>
+          <circle cx="${cx - size * 0.3 + dx}" cy="${cy - size * 0.32 + dy}" r="${size * 0.35}" fill="${sparkleColor}"/>
+          <circle cx="${cx + size * 0.32 + dx * 0.5}" cy="${cy + size * 0.32 + dy * 0.5}" r="${size * 0.16}" fill="${sparkleColor}"/>
+        `;
+
+        const sleepyEye = (cx, cy) => `
+          <path d="M ${cx - er * 1.15} ${cy - 0.5} Q ${cx} ${cy + er * 1.05} ${cx + er * 1.15} ${cy - 0.5}"
+                fill="none" stroke="${eyeColor}" stroke-width="${Math.max(2.8, er * 0.54)}" stroke-linecap="round"/>
+        `;
+
+        const happyArc = (cx, cy) => `
+          <path d="M ${cx - er * 1.15} ${cy + 1.5} Q ${cx} ${cy - er * 1.2} ${cx + er * 1.15} ${cy + 1.5}"
+                fill="none" stroke="${eyeColor}" stroke-width="${Math.max(2.8, er * 0.54)}" stroke-linecap="round"/>
+        `;
+
+        const flatBlink = (cx, cy) => `
+          <line x1="${cx - er * 1.1}" y1="${cy + 0.5}" x2="${cx + er * 1.1}" y2="${cy + 0.5}"
+                stroke="${eyeColor}" stroke-width="${Math.max(2.8, er * 0.54)}" stroke-linecap="round"/>
+        `;
+
+        const heartEye = (cx, cy) => {
+          const s = er * 0.21;
+          return `<g transform="translate(${cx},${cy}) scale(${s})">
+            <path d="M 0 6 C -9 0 -10 -7 -4.5 -8.5 C -1.5 -9.3 0 -6.8 0 -5 C 0 -6.8 1.5 -9.3 4.5 -8.5 C 10 -7 9 0 0 6 Z" fill="#f43f5e"/>
+            <circle cx="-3.4" cy="-4.3" r="1.3" fill="#ffe4e6"/>
+          </g>`;
+        };
+
+        const squareEye = (cx, cy) => `
+          <rect x="${cx - er}" y="${cy - er}" width="${er * 2}" height="${er * 2}" rx="${er * 0.45}" fill="${eyeColor}"/>
+          <circle cx="${cx - er * 0.3}" cy="${cy - er * 0.32}" r="${er * 0.3}" fill="${sparkleColor}"/>
+        `;
+
+        switch (face) {
+          case 'sleepy':
+            return sleepyEye(lx, ly) + sleepyEye(rx, ry);
+          case 'wink':
+            return openEye(lx, ly) + happyArc(rx, ry);
+          case 'happyClosed':
+            return happyArc(lx, ly) + happyArc(rx, ry);
+          case 'heart':
+            return heartEye(lx, ly) + heartEye(rx, ry);
+          case 'surprised':
+            return openEye(lx, ly, 0, 0, er * 1.18) + openEye(rx, ry, 0, 0, er * 1.18);
+          case 'grumpy':
+            return (
+              openEye(lx, ly + 0.6) + openEye(rx, ry + 0.6) +
+              `<path d="M ${lx - er} ${ly - er - 3} L ${lx + er * 0.9} ${ly - er + 1}" stroke="${eyeColor}" stroke-width="2.6" stroke-linecap="round"/>` +
+              `<path d="M ${rx + er} ${ry - er - 3} L ${rx - er * 0.9} ${ry - er + 1}" stroke="${eyeColor}" stroke-width="2.6" stroke-linecap="round"/>`
+            );
+          case 'lookSide':
+            return `
+              <circle cx="${lx}" cy="${ly}" r="${er}" fill="#ffffff" stroke="${eyeColor}" stroke-width="2"/>
+              <circle cx="${lx + er * 0.38}" cy="${ly}" r="${er * 0.56}" fill="${eyeColor}"/>
+              <circle cx="${rx}" cy="${ry}" r="${er}" fill="#ffffff" stroke="${eyeColor}" stroke-width="2"/>
+              <circle cx="${rx + er * 0.38}" cy="${ry}" r="${er * 0.56}" fill="${eyeColor}"/>
+            `;
+          case 'oneBlink':
+            return openEye(lx, ly) + flatBlink(rx, ry);
+          case 'eyebrows':
+            return (
+              openEye(lx, ly) + openEye(rx, ry) +
+              `<path d="M ${lx - er * 0.8} ${ly - er - 4} Q ${lx} ${ly - er - 7.5} ${lx + er * 0.8} ${ly - er - 4}" fill="none" stroke="${eyeColor}" stroke-width="2.4" stroke-linecap="round"/>` +
+              `<path d="M ${rx - er * 0.8} ${ry - er - 4} Q ${rx} ${ry - er - 7.5} ${rx + er * 0.8} ${ry - er - 4}" fill="none" stroke="${eyeColor}" stroke-width="2.4" stroke-linecap="round"/>`
+            );
+          case 'squareEyes':
+            return squareEye(lx, ly) + squareEye(rx, ry);
+          case 'noSparkle':
+            return `<circle cx="${lx}" cy="${ly}" r="${er}" fill="${eyeColor}"/><circle cx="${rx}" cy="${ry}" r="${er}" fill="${eyeColor}"/>`;
+          case 'shy':
+          case 'tongue':
+          case 'flatMouth':
+          case 'smile':
+          default:
+            return openEye(lx, ly) + openEye(rx, ry);
+        }
+      }
+
+      function drawMouth(cfg) {
+        const {
+          mx, my, ms = 1,
+          face = 'smile',
+          mouthColor = '#2e2240',
+          noCheeks = false,
+          cheekL, cheekR,
+          cheekColor = '#fda4af',
+          cheekRadius = 5.4
+        } = cfg;
+
+        let m = '';
+        if (face === 'sleepy') {
+          m = `<circle cx="${mx}" cy="${my + 1.5}" r="${3.2 * ms}" fill="#fda4af" stroke="${mouthColor}" stroke-width="${2.2 * ms}"/>`;
+        } else if (face === 'surprised') {
+          m = `<ellipse cx="${mx}" cy="${my + 2}" rx="${4.2 * ms}" ry="${5.2 * ms}" fill="#fb7185" stroke="${mouthColor}" stroke-width="${2.2 * ms}"/>`;
+        } else if (face === 'tongue') {
+          m = `
+            <path d="M ${mx - 7.5 * ms} ${my} Q ${mx} ${my + 8.5 * ms} ${mx + 7.5 * ms} ${my}"
+                  fill="none" stroke="${mouthColor}" stroke-width="${2.6 * ms}" stroke-linecap="round"/>
+            <path d="M ${mx - 3.6 * ms} ${my + 2.6 * ms} Q ${mx} ${my + 10.5 * ms} ${mx + 3.6 * ms} ${my + 2.6 * ms} Z"
+                  fill="#fb7185" stroke="${mouthColor}" stroke-width="${1.7 * ms}" stroke-linejoin="round"/>
+          `;
+        } else if (face === 'grumpy') {
+          m = `<path d="M ${mx - 6.5 * ms} ${my + 5 * ms} Q ${mx} ${my - 1.5 * ms} ${mx + 6.5 * ms} ${my + 5 * ms}"
+                     fill="none" stroke="${mouthColor}" stroke-width="${2.6 * ms}" stroke-linecap="round"/>`;
+        } else if (face === 'flatMouth') {
+          m = `<line x1="${mx - 6.5 * ms}" y1="${my + 2 * ms}" x2="${mx + 6.5 * ms}" y2="${my + 2 * ms}"
+                     stroke="${mouthColor}" stroke-width="${2.8 * ms}" stroke-linecap="round"/>`;
+        } else if (face === 'shy') {
+          m = `<path d="M ${mx - 6 * ms} ${my + 2 * ms} Q ${mx - 3 * ms} ${my + 5 * ms} ${mx} ${my + 2 * ms} Q ${mx + 3 * ms} ${my + 5 * ms} ${mx + 6 * ms} ${my + 2 * ms}"
+                     fill="none" stroke="${mouthColor}" stroke-width="${2.4 * ms}" stroke-linecap="round"/>`;
+        } else {
+          // Cheerful smile
+          m = `<path d="M ${mx - 8 * ms} ${my} Q ${mx} ${my + 8.5 * ms} ${mx + 8 * ms} ${my}"
+                     fill="none" stroke="${mouthColor}" stroke-width="${2.7 * ms}" stroke-linecap="round"/>`;
+        }
+
+        let cheeks = '';
+        if (!noCheeks && cheekL && cheekR) {
+          const cr = face === 'shy' ? cheekRadius * 1.25 : cheekRadius;
+          const op = face === 'shy' ? 0.85 : 0.6;
+          cheeks = `
+            <ellipse cx="${cheekL[0]}" cy="${cheekL[1]}" rx="${cr}" ry="${cr * 0.68}" fill="${cheekColor}" opacity="${op}"/>
+            <ellipse cx="${cheekR[0]}" cy="${cheekR[1]}" rx="${cr}" ry="${cr * 0.68}" fill="${cheekColor}" opacity="${op}"/>
+          `;
+        }
+        return cheeks + m;
+      }
+
+      function drawZzz(zx = 82, zy = 24) {
+        return `
+          <g fill="#6366f1" font-family="Fredoka, Nunito, sans-serif" font-weight="700" text-anchor="middle">
+            <text x="${zx - 8}" y="${zy + 12}" font-size="11" opacity="0.75">z</text>
+            <text x="${zx}" y="${zy + 2}" font-size="14" opacity="0.9">Z</text>
+            <text x="${zx + 8}" y="${zy - 9}" font-size="16">Z</text>
+          </g>
+        `;
+      }
+
+      function drawAccessory(acc, anchors) {
+        if (!acc || acc === 'none') return '';
+        const {
+          hat = [50, 22],
+          bow = [70, 27],
+          lx = 36, ly = 50, rx = 64, ry = 50, er = 6
+        } = anchors;
+
+        switch (acc) {
+          case 'sunglasses': {
+            const w = Math.max(20, er * 3.1);
+            const h = Math.max(13, er * 2.25);
+            return `
+              <g>
+                <line x1="${lx - w * 0.55}" y1="${ly - 1}" x2="${rx + w * 0.55}" y2="${ry - 1}" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+                <rect x="${lx - w / 2}" y="${ly - h / 2}" width="${w}" height="${h}" rx="${h * 0.42}" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                <rect x="${rx - w / 2}" y="${ry - h / 2}" width="${w}" height="${h}" rx="${h * 0.42}" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                <line x1="${lx - w * 0.25}" y1="${ly - h * 0.25}" x2="${lx + w * 0.08}" y2="${ly + h * 0.2}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+                <line x1="${rx - w * 0.25}" y1="${ry - h * 0.25}" x2="${rx + w * 0.08}" y2="${ry + h * 0.2}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+              </g>
+            `;
+          }
+          case 'glasses': {
+            const gr = Math.max(9.5, er * 1.65);
+            return `
+              <g fill="rgba(224,242,254,0.35)" stroke="#b45309" stroke-width="2.8" stroke-linecap="round">
+                <circle cx="${lx}" cy="${ly}" r="${gr}"/>
+                <circle cx="${rx}" cy="${ry}" r="${gr}"/>
+                <path d="M ${lx + gr} ${ly} Q ${(lx + rx) / 2} ${ly - 4} ${rx - gr} ${ry}" fill="none"/>
+                <line x1="${lx - gr}" y1="${ly - 2}" x2="${lx - gr - 5}" y2="${ly - 4}"/>
+                <line x1="${rx + gr}" y1="${ry - 2}" x2="${rx + gr + 5}" y2="${ry - 4}"/>
+              </g>
+            `;
+          }
+          case 'crown':
+            return `
+              <g transform="translate(${hat[0]}, ${hat[1]})">
+                <path d="M -14 6 L -16 -9 L -7 -1 L 0 -13 L 7 -1 L 16 -9 L 14 6 Z"
+                      fill="#facc15" stroke="#ca8a04" stroke-width="2.4" stroke-linejoin="round"/>
+                <circle cx="-16" cy="-9" r="2.6" fill="#fef08a" stroke="#ca8a04" stroke-width="1.4"/>
+                <circle cx="0" cy="-13" r="2.8" fill="#fb7185" stroke="#ca8a04" stroke-width="1.4"/>
+                <circle cx="16" cy="-9" r="2.6" fill="#fef08a" stroke="#ca8a04" stroke-width="1.4"/>
+              </g>
+            `;
+          case 'bow':
+            return `
+              <g transform="translate(${bow[0]}, ${bow[1]}) rotate(16)">
+                <path d="M 0 0 C -11 -11 -15 -2 -12 5 C -9 10 -2 5 0 1 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M 0 0 C 11 -11 15 -2 12 5 C 9 10 2 5 0 1 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.2" stroke-linejoin="round"/>
+                <circle cx="0" cy="1" r="4.2" fill="#fbcfe8" stroke="#be185d" stroke-width="2"/>
+              </g>
+            `;
+          case 'partyhat':
+            return `
+              <g transform="translate(${hat[0]}, ${hat[1] + 2})">
+                <path d="M -13 6 L 0 -20 L 13 6 Z" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M -8 -3 L 8 -3" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M -4 -10 L 4 -10" stroke="#fb7185" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="0" cy="-21" r="4.5" fill="#fbbf24" stroke="#d97706" stroke-width="1.8"/>
+              </g>
+            `;
+          case 'sprout':
+            return `
+              <g transform="translate(${hat[0]}, ${hat[1] + 4})">
+                <path d="M 0 4 Q -1 -8 0 -10" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 0 -8 C -10 -15 -14 -5 -2 -2 Z" fill="#4ade80" stroke="#15803d" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M 0 -8 C 10 -15 14 -5 2 -2 Z" fill="#22c55e" stroke="#15803d" stroke-width="2" stroke-linejoin="round"/>
+              </g>
+            `;
+          default:
+            return '';
+        }
+      }
+
+      /* ----------------------------------------------------------------
+       * 4. 24 HANDCRAFTED CUTE SVG CHARACTER PACKS
+       *    Each defines its anatomy, colors, and curated odd-one variants
+       *    by difficulty (easy / medium / tricky)!
+       * ---------------------------------------------------------------- */
+      const SVG_PACKS = [
+        {
+          id: 'frogs', name: 'Frogs', singular: 'frog', category: 'animals', badge: 'Classic!',
+          bg: '#dcfce7', border: '#86efac',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'surprised', face: 'surprised' },
+            { diff: 'tricky', label: 'with a tiny straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const body = o.mod === 'tint' ? '#5eead4' : '#4ade80';
+            const stroke = '#15803d';
+            const anchors = { lx: 31, ly: 34, rx: 69, ry: 34, er: 6.2, hat: [50, 29], bow: [74, 24] };
+            return `
+              <ellipse cx="31" cy="34" rx="14.5" ry="14" fill="${body}" stroke="${stroke}" stroke-width="3.4"/>
+              <ellipse cx="69" cy="34" rx="14.5" ry="14" fill="${body}" stroke="${stroke}" stroke-width="3.4"/>
+              <ellipse cx="50" cy="60" rx="37" ry="27.5" fill="${body}" stroke="${stroke}" stroke-width="3.4"/>
+              <ellipse cx="50" cy="70" rx="23" ry="13.5" fill="#bbf7d0"/>
+              <circle cx="31" cy="34" r="9.6" fill="#ffffff"/>
+              <circle cx="69" cy="34" r="9.6" fill="#ffffff"/>
+              ${drawEyes({ lx: 31, ly: 34, rx: 69, ry: 34, er: 5.8, face })}
+              <circle cx="44" cy="54" r="1.8" fill="#15803d" opacity="0.65"/>
+              <circle cx="56" cy="54" r="1.8" fill="#15803d" opacity="0.65"/>
+              ${drawMouth({ mx: 50, my: 61, ms: 1.15, face, noCheeks: o.mod === 'noCheeks', cheekL: [24, 59], cheekR: [76, 59], cheekColor: '#fb7185', cheekRadius: 6 })}
+              ${o.zzz ? drawZzz(86, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'cats', name: 'Kitties', singular: 'kitty', category: 'animals',
+          bg: '#fef3c7', border: '#fcd34d',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'easy', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'missing a whisker', mod: 'missingWhisker' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with a grumpy frown', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 35, ly: 52, rx: 65, ry: 52, er: 5.5, hat: [50, 25], bow: [71, 30] };
+            return `
+              <path d="M 21 44 L 22 18 L 43 32 Z" fill="#fdba74" stroke="#b45309" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 79 44 L 78 18 L 57 32 Z" fill="#fdba74" stroke="#b45309" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 26 39 L 27 24 L 38 32 Z" fill="#fbcfe8"/>
+              <path d="M 74 39 L 73 24 L 62 32 Z" fill="#fbcfe8"/>
+              <ellipse cx="50" cy="57" rx="34" ry="29" fill="#fed7aa" stroke="#b45309" stroke-width="3.4"/>
+              <path d="M 42 29 L 44 38 M 50 28 L 50 39 M 58 29 L 56 38" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+              ${drawEyes({ lx: 35, ly: 52, rx: 65, ry: 52, er: 5.5, face })}
+              <path d="M 46.5 59 L 53.5 59 L 50 63.5 Z" fill="#fb7185"/>
+              ${drawMouth({ mx: 50, my: 65, ms: 0.9, face, noCheeks: o.mod === 'noCheeks', cheekL: [27, 63], cheekR: [73, 63], cheekColor: '#fda4af', cheekRadius: 5.5 })}
+              <g stroke="#92400e" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="56" x2="24" y2="58"/>
+                <line x1="13" y1="64" x2="25" y2="63"/>
+                <line x1="88" y1="56" x2="76" y2="58"/>
+                ${o.mod === 'missingWhisker' ? '' : '<line x1="87" y1="64" x2="75" y2="63"/>'}
+              </g>
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'puppies', name: 'Puppies', singular: 'puppy', category: 'animals',
+          bg: '#ffedd5', border: '#fdba74',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'medium', label: 'with a spot on its face', mod: 'spot' },
+            { diff: 'tricky', label: 'flipped the other way', mod: 'flip' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 37, ly: 51, rx: 63, ry: 51, er: 5.5, hat: [50, 23], bow: [67, 29] };
+            const inner = `
+              <ellipse cx="20" cy="54" rx="11" ry="21" transform="rotate(14 20 54)" fill="#a16207" stroke="#713f12" stroke-width="3.2"/>
+              <ellipse cx="80" cy="54" rx="11" ry="21" transform="rotate(-14 80 54)" fill="#a16207" stroke="#713f12" stroke-width="3.2"/>
+              <ellipse cx="50" cy="55" rx="30.5" ry="29" fill="#fde68a" stroke="#713f12" stroke-width="3.4"/>
+              <ellipse cx="50" cy="66" rx="17" ry="12" fill="#fffbeb"/>
+              ${o.mod === 'spot' ? '<ellipse cx="34" cy="49" rx="10" ry="8.5" fill="#d97706" opacity="0.45"/>' : ''}
+              ${drawEyes({ lx: 37, ly: 50, rx: 63, ry: 50, er: 5.5, face })}
+              <ellipse cx="50" cy="60" rx="5.5" ry="4" fill="#451a03"/>
+              ${drawMouth({ mx: 50, my: 66, ms: 0.9, face, cheekL: [28, 61], cheekR: [72, 61], cheekColor: '#fda4af', cheekRadius: 5 })}
+            `;
+            return `${o.mod === 'flip' ? `<g transform="translate(100,0) scale(-1,1)">${inner}</g>` : inner}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'bunnies', name: 'Bunnies', singular: 'bunny', category: 'animals',
+          bg: '#fce7f3', border: '#f9a8d4',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a floppy ear', mod: 'flopEar' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 37, ly: 60, rx: 63, ry: 60, er: 5.4, hat: [50, 34], bow: [69, 39] };
+            const rightEar = o.mod === 'flopEar'
+              ? `<g transform="translate(65,37) rotate(56)"><ellipse cx="0" cy="-16" rx="9" ry="18" fill="#fdf2f8" stroke="#be185d" stroke-width="3.2"/><ellipse cx="0" cy="-15" rx="4.5" ry="12" fill="#f9a8d4"/></g>`
+              : `<ellipse cx="64" cy="24" rx="9.5" ry="20" transform="rotate(8 64 24)" fill="#fdf2f8" stroke="#be185d" stroke-width="3.2"/><ellipse cx="64" cy="25" rx="4.8" ry="13" transform="rotate(8 64 25)" fill="#f9a8d4"/>`;
+            return `
+              <ellipse cx="36" cy="24" rx="9.5" ry="20" transform="rotate(-8 36 24)" fill="#fdf2f8" stroke="#be185d" stroke-width="3.2"/>
+              <ellipse cx="36" cy="25" rx="4.8" ry="13" transform="rotate(-8 36 25)" fill="#f9a8d4"/>
+              ${rightEar}
+              <ellipse cx="50" cy="63" rx="31" ry="25" fill="#fff1f2" stroke="#be185d" stroke-width="3.4"/>
+              ${drawEyes({ lx: 37, ly: 60, rx: 63, ry: 60, er: 5.2, face })}
+              <path d="M 46.5 66 L 53.5 66 L 50 70 Z" fill="#f472b6"/>
+              ${drawMouth({ mx: 50, my: 72, ms: 0.85, face, noCheeks: o.mod === 'noCheeks', cheekL: [28, 69], cheekR: [72, 69], cheekColor: '#f9a8d4', cheekRadius: 5.5 })}
+              ${o.zzz ? drawZzz(86, 26) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'bears', name: 'Bears', singular: 'bear', category: 'animals',
+          bg: '#fef3c7', border: '#d6a16e',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'medium', label: 'with a sprout on its head', acc: 'sprout' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 36, ly: 51, rx: 64, ry: 51, er: 5.3, hat: [50, 26], bow: [74, 28] };
+            return `
+              <circle cx="25" cy="31" r="12" fill="#b45309" stroke="#78350f" stroke-width="3.2"/>
+              <circle cx="25" cy="31" r="6" fill="#fde68a"/>
+              <circle cx="75" cy="31" r="12" fill="#b45309" stroke="#78350f" stroke-width="3.2"/>
+              <circle cx="75" cy="31" r="6" fill="#fde68a"/>
+              <ellipse cx="50" cy="57" rx="33" ry="29" fill="#d97706" stroke="#78350f" stroke-width="3.4"/>
+              <ellipse cx="50" cy="67" rx="16.5" ry="12" fill="#fef3c7"/>
+              ${drawEyes({ lx: 36, ly: 51, rx: 64, ry: 51, er: 5.2, face })}
+              <ellipse cx="50" cy="62" rx="5.2" ry="3.8" fill="#451a03"/>
+              ${drawMouth({ mx: 50, my: 67, ms: 0.85, face, noCheeks: o.mod === 'noCheeks', cheekL: [26, 61], cheekR: [74, 61], cheekColor: '#fda4af', cheekRadius: 5.5 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'pandas', name: 'Pandas', singular: 'panda', category: 'animals',
+          bg: '#e2e8f0', border: '#94a3b8',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a sprout on its head', acc: 'sprout' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'surprised', face: 'surprised' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a grumpy frown', face: 'grumpy' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 35, ly: 52, rx: 65, ry: 52, er: 5, hat: [50, 26], bow: [74, 28] };
+            return `
+              <circle cx="24" cy="30" r="12" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+              <circle cx="76" cy="30" r="12" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+              <ellipse cx="50" cy="57" rx="34" ry="29" fill="#ffffff" stroke="#1e293b" stroke-width="3.4"/>
+              <ellipse cx="34" cy="53" rx="11" ry="9" transform="rotate(-18 34 53)" fill="#334155"/>
+              <ellipse cx="66" cy="53" rx="11" ry="9" transform="rotate(18 66 53)" fill="#334155"/>
+              ${drawEyes({ lx: 35, ly: 52, rx: 65, ry: 52, er: 4.7, face, eyeColor: '#ffffff', sparkleColor: '#38bdf8' })}
+              <ellipse cx="50" cy="63" rx="4.8" ry="3.4" fill="#1e293b"/>
+              ${drawMouth({ mx: 50, my: 69, ms: 0.9, face, noCheeks: o.mod === 'noCheeks', cheekL: [24, 65], cheekR: [76, 65], cheekColor: '#fda4af', cheekRadius: 5.5 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'ducks', name: 'Ducklings', singular: 'duckling', category: 'animals',
+          bg: '#fef9c3', border: '#fde047',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'tricky', label: 'flipped the other way', mod: 'flip' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a tiny open beak', mod: 'openBeak' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 36, ly: 50, rx: 64, ry: 50, er: 5.4, hat: [50, 26], bow: [68, 30] };
+            const inner = `
+              <path d="M 46 29 Q 41 16 50 18 Q 52 13 58 21 Q 56 26 53 29 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.6" stroke-linejoin="round"/>
+              <ellipse cx="18" cy="64" rx="10" ry="7" transform="rotate(-24 18 64)" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+              <ellipse cx="82" cy="64" rx="10" ry="7" transform="rotate(24 82 64)" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+              <ellipse cx="50" cy="58" rx="31" ry="28" fill="#fef08a" stroke="#ca8a04" stroke-width="3.4"/>
+              ${drawEyes({ lx: 36, ly: 50, rx: 64, ry: 50, er: 5.3, face })}
+              <ellipse cx="27" cy="59" rx="5.5" ry="3.8" fill="#fb923c" opacity="0.5"/>
+              <ellipse cx="73" cy="59" rx="5.5" ry="3.8" fill="#fb923c" opacity="0.5"/>
+              ${o.mod === 'openBeak'
+                ? `<ellipse cx="50" cy="62" rx="10" ry="7" fill="#f97316" stroke="#c2410c" stroke-width="2.6"/><ellipse cx="50" cy="63" rx="6" ry="3.6" fill="#7c2d12"/>`
+                : `<path d="M 40 60 Q 50 54 60 60 Q 58 68 50 68 Q 42 68 40 60 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2.6" stroke-linejoin="round"/><path d="M 43 61 Q 50 64 57 61" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linecap="round"/>`
+              }
+            `;
+            return `${o.mod === 'flip' ? `<g transform="translate(100,0) scale(-1,1)">${inner}</g>` : inner}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'penguins', name: 'Penguins', singular: 'penguin', category: 'animals',
+          bg: '#dbeafe', border: '#93c5fd',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing a red bowtie', mod: 'bowtie' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' },
+            { diff: 'tricky', label: 'with grumpy eyebrows', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 37, ly: 48, rx: 63, ry: 48, er: 5.1, hat: [50, 21], bow: [69, 26] };
+            return `
+              <ellipse cx="36" cy="87" rx="9" ry="5" fill="#fb923c" stroke="#c2410c" stroke-width="2.4"/>
+              <ellipse cx="64" cy="87" rx="9" ry="5" fill="#fb923c" stroke="#c2410c" stroke-width="2.4"/>
+              <ellipse cx="18" cy="60" rx="8" ry="15" transform="rotate(24 18 60)" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+              <ellipse cx="82" cy="60" rx="8" ry="15" transform="rotate(-24 82 60)" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+              <ellipse cx="50" cy="54" rx="30" ry="33" fill="#334155" stroke="#0f172a" stroke-width="3.4"/>
+              <path d="M 50 38 C 36 30 25 41 28 57 C 24 72 34 84 50 84 C 66 84 76 72 72 57 C 75 41 64 30 50 38 Z" fill="#ffffff"/>
+              ${drawEyes({ lx: 37, ly: 48, rx: 63, ry: 48, er: 5.1, face })}
+              ${o.mod === 'noCheeks' ? '' : '<ellipse cx="29" cy="56" rx="4.8" ry="3.2" fill="#fda4af" opacity="0.7"/><ellipse cx="71" cy="56" rx="4.8" ry="3.2" fill="#fda4af" opacity="0.7"/>'}
+              <path d="M 43 56 L 57 56 L 50 65 Z" fill="#f97316" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round"/>
+              ${o.mod === 'bowtie' ? `<g transform="translate(50,74)"><path d="M 0 0 L -10 -5 L -10 5 Z M 0 0 L 10 -5 L 10 5 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="0" r="3" fill="#fecdd3" stroke="#9f1239" stroke-width="1.5"/></g>` : ''}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'owls', name: 'Owls', singular: 'owl', category: 'animals',
+          bg: '#ede9fe', border: '#c4b5fd',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with a sprout on its head', acc: 'sprout' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'missing a belly feather', mod: 'noFeathers' },
+            { diff: 'tricky', label: 'with grumpy eyebrows', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 35, ly: 48, rx: 65, ry: 48, er: 6, hat: [50, 22], bow: [72, 26] };
+            return `
+              <path d="M 24 34 L 22 18 L 39 27 Z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M 76 34 L 78 18 L 61 27 Z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/>
+              <ellipse cx="50" cy="56" rx="31.5" ry="31" fill="#a78bfa" stroke="#4c1d95" stroke-width="3.4"/>
+              <ellipse cx="50" cy="70" rx="20" ry="15" fill="#ede9fe"/>
+              ${o.mod === 'noFeathers' ? '' : `<path d="M 41 69 Q 45 73 49 69 M 51 69 Q 55 73 59 69 M 46 76 Q 50 80 54 76" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>`}
+              <circle cx="35" cy="48" r="12.5" fill="#ffffff" stroke="#5b21b6" stroke-width="2.6"/>
+              <circle cx="65" cy="48" r="12.5" fill="#ffffff" stroke="#5b21b6" stroke-width="2.6"/>
+              ${drawEyes({ lx: 35, ly: 48, rx: 65, ry: 48, er: 5.8, face })}
+              <path d="M 45 54 L 55 54 L 50 63 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'pigs', name: 'Piggies', singular: 'piggy', category: 'animals',
+          bg: '#fce7f3', border: '#f9a8d4',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with a mud spot', mod: 'mud' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 35, ly: 47, rx: 65, ry: 47, er: 5.3, hat: [50, 26], bow: [74, 28] };
+            return `
+              <path d="M 20 42 Q 16 20 35 28 Z" fill="#f472b6" stroke="#be185d" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 80 42 Q 84 20 65 28 Z" fill="#f472b6" stroke="#be185d" stroke-width="3.2" stroke-linejoin="round"/>
+              <ellipse cx="50" cy="57" rx="35" ry="29" fill="#fbcfe8" stroke="#be185d" stroke-width="3.4"/>
+              ${o.mod === 'mud' ? '<ellipse cx="29" cy="40" rx="8" ry="6" fill="#92400e" opacity="0.6"/>' : ''}
+              ${drawEyes({ lx: 35, ly: 47, rx: 65, ry: 47, er: 5.2, face })}
+              <ellipse cx="50" cy="63" rx="14" ry="9.5" fill="#f472b6" stroke="#be185d" stroke-width="2.6"/>
+              <ellipse cx="45" cy="63" rx="2.6" ry="3.6" fill="#831843"/>
+              <ellipse cx="55" cy="63" rx="2.6" ry="3.6" fill="#831843"/>
+              ${drawMouth({ mx: 50, my: 74.5, ms: 0.72, face, noCheeks: o.mod === 'noCheeks', cheekL: [24, 58], cheekR: [76, 58], cheekColor: '#f43f5e', cheekRadius: 5.2 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'foxes', name: 'Foxes', singular: 'fox', category: 'animals',
+          bg: '#ffedd5', border: '#fb923c',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a sprout on its head', acc: 'sprout' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing glasses', acc: 'glasses' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with grumpy eyebrows', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 35, ly: 51, rx: 65, ry: 51, er: 5.2, hat: [50, 27], bow: [74, 28] };
+            return `
+              <path d="M 19 46 L 18 16 L 44 33 Z" fill="#f97316" stroke="#9a3412" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 81 46 L 82 16 L 56 33 Z" fill="#f97316" stroke="#9a3412" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 24 38 L 24 24 L 38 33 Z" fill="#ffedd5"/>
+              <path d="M 76 38 L 76 24 L 62 33 Z" fill="#ffedd5"/>
+              <path d="M 14 55 C 14 34 32 29 50 29 C 68 29 86 34 86 55 C 86 73 68 85 50 85 C 32 85 14 73 14 55 Z" fill="#fb923c" stroke="#9a3412" stroke-width="3.4"/>
+              <path d="M 17 57 C 28 57 38 62 50 74 C 62 62 72 57 83 57 C 81 74 66 84 50 84 C 34 84 19 74 17 57 Z" fill="#ffffff"/>
+              ${drawEyes({ lx: 35, ly: 51, rx: 65, ry: 51, er: 5.2, face })}
+              <ellipse cx="50" cy="67" rx="5.2" ry="3.8" fill="#1e293b"/>
+              ${drawMouth({ mx: 50, my: 72, ms: 0.72, face, noCheeks: true })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'dinos', name: 'Dinos', singular: 'dino', category: 'animals',
+          bg: '#ccfbf1', border: '#5eead4',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'with pink spikes', mod: 'pinkSpikes' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'tricky', label: 'flipped the other way', mod: 'flip' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const spike = o.mod === 'pinkSpikes' ? '#f472b6' : '#fbbf24';
+            const spikeStroke = o.mod === 'pinkSpikes' ? '#be185d' : '#b45309';
+            const anchors = { lx: 37, ly: 52, rx: 63, ry: 52, er: 5.4, hat: [50, 26], bow: [72, 31] };
+            const inner = `
+              <path d="M 32 32 L 38 18 L 46 28 Z" fill="${spike}" stroke="${spikeStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M 46 28 L 54 15 L 61 29 Z" fill="${spike}" stroke="${spikeStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M 60 31 L 71 21 L 72 36 Z" fill="${spike}" stroke="${spikeStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+              <ellipse cx="50" cy="57" rx="34" ry="29" fill="#2dd4bf" stroke="#0f766e" stroke-width="3.4"/>
+              <ellipse cx="50" cy="72" rx="22" ry="12" fill="#ccfbf1"/>
+              ${drawEyes({ lx: 37, ly: 51, rx: 63, ry: 51, er: 5.4, face })}
+              ${drawMouth({ mx: 50, my: 63, ms: 1.05, face, cheekL: [25, 60], cheekR: [75, 60], cheekColor: '#fda4af', cheekRadius: 5.5 })}
+            `;
+            return `${o.mod === 'flip' ? `<g transform="translate(100,0) scale(-1,1)">${inner}</g>` : inner}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'bees', name: 'Bees', singular: 'bee', category: 'nature',
+          bg: '#fef9c3', border: '#fde047',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with pink wings', mod: 'pinkWings' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'tricky', label: 'missing a stripe', mod: 'missingStripe' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const wingFill = o.mod === 'pinkWings' ? '#fbcfe8' : '#e0f2fe';
+            const wingStroke = o.mod === 'pinkWings' ? '#db2777' : '#38bdf8';
+            const anchors = { lx: 38, ly: 53, rx: 62, ry: 53, er: 5.2, hat: [50, 29], bow: [69, 34] };
+            return `
+              <path d="M 42 32 Q 36 18 29 19" fill="none" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="29" cy="19" r="3.5" fill="#451a03"/>
+              <path d="M 58 32 Q 64 18 71 19" fill="none" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="71" cy="19" r="3.5" fill="#451a03"/>
+              <ellipse cx="32" cy="29" rx="16" ry="11" transform="rotate(-28 32 29)" fill="${wingFill}" stroke="${wingStroke}" stroke-width="2.8"/>
+              <ellipse cx="68" cy="29" rx="16" ry="11" transform="rotate(28 68 29)" fill="${wingFill}" stroke="${wingStroke}" stroke-width="2.8"/>
+              <ellipse cx="50" cy="59" rx="31" ry="26" fill="#fde047" stroke="#854d0e" stroke-width="3.4"/>
+              <path d="M 22 66 Q 50 72 78 66 L 76 74 Q 50 80 24 74 Z" fill="#451a03"/>
+              ${o.mod === 'missingStripe' ? '' : '<path d="M 20 74 Q 50 82 80 74 L 74 81 Q 50 86 26 81 Z" fill="#451a03"/>'}
+              ${drawEyes({ lx: 38, ly: 52, rx: 62, ry: 52, er: 5, face })}
+              ${drawMouth({ mx: 50, my: 58, ms: 0.85, face, cheekL: [28, 59], cheekR: [72, 59], cheekColor: '#fb7185', cheekRadius: 5 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'ladybugs', name: 'Ladybugs', singular: 'ladybug', category: 'nature',
+          bg: '#fee2e2', border: '#fca5a5',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'missing a spot', mod: 'missingSpot' },
+            { diff: 'medium', label: 'with a yellow spot', mod: 'yellowSpot' },
+            { diff: 'tricky', label: 'missing a small spot', mod: 'missingSmallSpot' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 37, ly: 49, rx: 63, ry: 49, er: 5.2, hat: [50, 24], bow: [71, 29] };
+            return `
+              <path d="M 41 29 Q 36 16 30 16" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="30" cy="16" r="3" fill="#1e293b"/>
+              <path d="M 59 29 Q 64 16 70 16" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="70" cy="16" r="3" fill="#1e293b"/>
+              <ellipse cx="50" cy="57" rx="33" ry="30" fill="#f87171" stroke="#991b1b" stroke-width="3.4"/>
+              <path d="M 24 38 C 30 22 70 22 76 38 Q 50 31 24 38 Z" fill="#1e293b"/>
+              <line x1="50" y1="68" x2="50" y2="87" stroke="#991b1b" stroke-width="2.8"/>
+              <circle cx="29" cy="68" r="5.5" fill="${o.mod === 'yellowSpot' ? '#fde047' : '#1e293b'}"/>
+              ${o.mod === 'missingSpot' ? '' : '<circle cx="71" cy="68" r="5.5" fill="#1e293b"/>'}
+              <circle cx="39" cy="79" r="3.8" fill="#1e293b"/>
+              ${o.mod === 'missingSmallSpot' ? '' : '<circle cx="61" cy="79" r="3.8" fill="#1e293b"/>'}
+              ${drawEyes({ lx: 37, ly: 49, rx: 63, ry: 49, er: 5.2, face })}
+              ${drawMouth({ mx: 50, my: 56, ms: 0.9, face, cheekL: [26, 56], cheekR: [74, 56], cheekColor: '#fecdd3', cheekRadius: 5 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'suns', name: 'Suns', singular: 'sun', category: 'nature',
+          bg: '#fef9c3', border: '#fcd34d',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'missing a sun ray', mod: 'missingRay' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 40, ly: 48, rx: 60, ry: 48, er: 4.8, hat: [50, 23], bow: [69, 29] };
+            let rays = '';
+            for (let i = 0; i < 10; i++) {
+              if (o.mod === 'missingRay' && i === 2) continue;
+              const angle = i * 36;
+              rays += `<rect x="46.5" y="9" width="7" height="14" rx="3.5" fill="#f59e0b" transform="rotate(${angle} 50 50)"/>`;
+            }
+            return `
+              ${rays}
+              <circle cx="50" cy="50" r="26" fill="#fde047" stroke="#d97706" stroke-width="3.4"/>
+              ${drawEyes({ lx: 40, ly: 47, rx: 60, ry: 47, er: 4.6, face })}
+              ${drawMouth({ mx: 50, my: 56, ms: 0.9, face, cheekL: [33, 55], cheekR: [67, 55], cheekColor: '#fb923c', cheekRadius: 4.6 })}
+              ${o.zzz ? drawZzz(85, 20) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'clouds', name: 'Clouds', singular: 'cloud', category: 'nature',
+          bg: '#e0f2fe', border: '#7dd3fc',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with raindrops', mod: 'rain' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 38, ly: 55, rx: 62, ry: 55, er: 5, hat: [50, 26], bow: [70, 32] };
+            return `
+              ${o.mod === 'rain' ? `
+                <path d="M 33 78 Q 27 89 33 90 Q 39 89 33 78 Z" fill="#38bdf8"/>
+                <path d="M 50 81 Q 44 92 50 93 Q 56 92 50 81 Z" fill="#0ea5e9"/>
+                <path d="M 67 78 Q 61 89 67 90 Q 73 89 67 78 Z" fill="#38bdf8"/>
+              ` : ''}
+              <path d="M 27 72 C 13 72 11 51 26 49 C 28 32 48 26 57 38 C 68 33 79 42 77 51 C 89 53 88 72 74 72 Z"
+                    fill="#f8fafc" stroke="#38bdf8" stroke-width="3.6" stroke-linejoin="round"/>
+              ${drawEyes({ lx: 38, ly: 55, rx: 62, ry: 55, er: 4.8, face })}
+              ${drawMouth({ mx: 50, my: 62, ms: 0.85, face, noCheeks: o.mod === 'noCheeks', cheekL: [28, 62], cheekR: [72, 62], cheekColor: '#f9a8d4', cheekRadius: 5 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'flowers', name: 'Daisies', singular: 'daisy', category: 'nature',
+          bg: '#fce7f3', border: '#f9a8d4',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a pink petal', mod: 'pinkPetal' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'missing a petal', mod: 'missingPetal' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 41, ly: 49, rx: 59, ry: 49, er: 4.2, hat: [50, 26], bow: [69, 28] };
+            let petals = '';
+            for (let i = 0; i < 8; i++) {
+              if (o.mod === 'missingPetal' && i === 1) continue;
+              const angle = i * 45;
+              const fill = (o.mod === 'pinkPetal' && i === 1) ? '#f472b6' : '#ffffff';
+              const stroke = (o.mod === 'pinkPetal' && i === 1) ? '#be185d' : '#c084fc';
+              petals += `<ellipse cx="50" cy="24" rx="10" ry="16" fill="${fill}" stroke="${stroke}" stroke-width="2.6" transform="rotate(${angle} 50 52)"/>`;
+            }
+            return `
+              ${petals}
+              <circle cx="50" cy="52" r="20" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+              ${drawEyes({ lx: 42, ly: 49, rx: 58, ry: 49, er: 4.2, face })}
+              ${drawMouth({ mx: 50, my: 56, ms: 0.78, face, noCheeks: o.mod === 'noCheeks', cheekL: [36, 56], cheekR: [64, 56], cheekColor: '#fb7185', cheekRadius: 4 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'mushrooms', name: 'Mushrooms', singular: 'mushroom', category: 'nature',
+          bg: '#fee2e2', border: '#fca5a5',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a sprout on top', acc: 'sprout' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'missing a white spot', mod: 'missingSpot' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 40, ly: 67, rx: 60, ry: 67, er: 4.6, hat: [50, 22], bow: [74, 30] };
+            return `
+              <rect x="29" y="50" width="42" height="36" rx="16" fill="#fef3c7" stroke="#92400e" stroke-width="3.4"/>
+              <path d="M 14 55 C 14 20 86 20 86 55 C 86 60 14 60 14 55 Z" fill="#ef4444" stroke="#991b1b" stroke-width="3.4" stroke-linejoin="round"/>
+              <circle cx="31" cy="40" r="6.5" fill="#fff7ed"/>
+              <circle cx="52" cy="31" r="7.5" fill="#fff7ed"/>
+              ${o.mod === 'missingSpot' ? '' : '<circle cx="71" cy="42" r="6" fill="#fff7ed"/>'}
+              ${drawEyes({ lx: 40, ly: 67, rx: 60, ry: 67, er: 4.4, face })}
+              ${drawMouth({ mx: 50, my: 74, ms: 0.78, face, noCheeks: o.mod === 'noCheeks', cheekL: [34, 74], cheekR: [66, 74], cheekColor: '#fda4af', cheekRadius: 4.2 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'cupcakes', name: 'Cupcakes', singular: 'cupcake', category: 'treats',
+          bg: '#fce7f3', border: '#f9a8d4',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'missing its cherry', mod: 'noCherry' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'with mint frosting', mod: 'mintFrost' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const frost = o.mod === 'mintFrost' ? '#99f6e4' : '#f9a8d4';
+            const fStroke = o.mod === 'mintFrost' ? '#0f766e' : '#be185d';
+            const anchors = { lx: 38, ly: 52, rx: 62, ry: 52, er: 4.6, hat: [50, 22], bow: [71, 30] };
+            return `
+              <path d="M 27 60 L 73 60 L 66 86 Q 50 90 34 86 Z" fill="#fde68a" stroke="#b45309" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 38 62 L 41 85 M 50 62 L 50 86 M 62 62 L 59 85" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M 21 56 C 17 38 35 28 50 28 C 65 28 83 38 79 56 C 81 66 67 66 62 61 C 55 68 45 68 38 61 C 33 66 19 66 21 56 Z"
+                    fill="${frost}" stroke="${fStroke}" stroke-width="3.2" stroke-linejoin="round"/>
+              <rect x="33" y="37" width="6.5" height="2.8" rx="1.4" transform="rotate(-20 33 37)" fill="#fde047"/>
+              <rect x="61" y="36" width="6.5" height="2.8" rx="1.4" transform="rotate(24 61 36)" fill="#60a5fa"/>
+              ${o.mod === 'noCherry' ? '' : `<circle cx="50" cy="23" r="8" fill="#ef4444" stroke="#991b1b" stroke-width="2.6"/><circle cx="47.5" cy="20.5" r="2.2" fill="#fecaca"/>`}
+              ${drawEyes({ lx: 38, ly: 51, rx: 62, ry: 51, er: 4.5, face })}
+              ${drawMouth({ mx: 50, my: 56, ms: 0.78, face, noCheeks: o.mod === 'noCheeks', cheekL: [28, 56], cheekR: [72, 56], cheekColor: '#f43f5e', cheekRadius: 4.2 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'donuts', name: 'Donuts', singular: 'donut', category: 'treats',
+          bg: '#ffedd5', border: '#fdba74',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a bite taken out', mod: 'bite' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with chocolate glaze', mod: 'choco' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with a grumpy frown', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const glaze = o.mod === 'choco' ? '#92400e' : '#f472b6';
+            const gStroke = o.mod === 'choco' ? '#451a03' : '#be185d';
+            const anchors = { lx: 35, ly: 43, rx: 65, ry: 43, er: 4.6, hat: [50, 20], bow: [74, 28] };
+            return `
+              <circle cx="50" cy="54" r="33" fill="#fcd34d" stroke="#b45309" stroke-width="3.4"/>
+              <path d="M 19 52 C 19 30 33 21 50 21 C 67 21 81 30 81 52 C 80 61 71 65 65 60 C 57 67 43 67 35 60 C 29 65 20 61 19 52 Z"
+                    fill="${glaze}" stroke="${gStroke}" stroke-width="2.6"/>
+              <circle cx="50" cy="57" r="7.5" fill="#ffffff" stroke="#b45309" stroke-width="2.6"/>
+              <rect x="30" y="29" width="7" height="3" rx="1.5" transform="rotate(-18 30 29)" fill="#fde047"/>
+              <rect x="61" y="28" width="7" height="3" rx="1.5" transform="rotate(24 61 28)" fill="#7dd3fc"/>
+              <rect x="47" y="26" width="7" height="3" rx="1.5" fill="#86efac"/>
+              ${drawEyes({ lx: 35, ly: 43, rx: 65, ry: 43, er: 4.5, face, eyeColor: o.mod === 'choco' ? '#fef3c7' : '#2e2240', sparkleColor: o.mod === 'choco' ? '#fb7185' : '#ffffff' })}
+              ${drawMouth({ mx: 50, my: 72, ms: 0.9, face, noCheeks: true })}
+              ${o.mod === 'bite' ? `<circle cx="80" cy="34" r="11" fill="#ffffff" stroke="#ffffff" stroke-width="2"/><circle cx="75" cy="40" r="8" fill="#ffffff"/>` : ''}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'cookies', name: 'Cookies', singular: 'cookie', category: 'treats',
+          bg: '#fef3c7', border: '#fcd34d',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with a bite taken out', mod: 'bite' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'medium', label: 'missing a chocolate chip', mod: 'missingChip' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 38, ly: 51, rx: 62, ry: 51, er: 5, hat: [50, 20], bow: [74, 28] };
+            return `
+              <circle cx="50" cy="54" r="32" fill="#f5c27b" stroke="#92400e" stroke-width="3.4"/>
+              <circle cx="33" cy="36" r="4.5" fill="#5c2d16"/>
+              <circle cx="67" cy="38" r="4" fill="#5c2d16"/>
+              <circle cx="31" cy="70" r="4.2" fill="#5c2d16"/>
+              ${o.mod === 'missingChip' ? '' : '<circle cx="68" cy="71" r="4.5" fill="#5c2d16"/>'}
+              <circle cx="50" cy="30" r="3.6" fill="#5c2d16"/>
+              ${drawEyes({ lx: 38, ly: 51, rx: 62, ry: 51, er: 4.9, face })}
+              ${drawMouth({ mx: 50, my: 60, ms: 0.95, face, noCheeks: o.mod === 'noCheeks', cheekL: [26, 59], cheekR: [74, 59], cheekColor: '#fb7185', cheekRadius: 4.8 })}
+              ${o.mod === 'bite' ? `<circle cx="79" cy="35" r="11" fill="#ffffff"/><circle cx="75" cy="41" r="7" fill="#ffffff"/>` : ''}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'monsters', name: 'Monsters', singular: 'monster', category: 'treats',
+          bg: '#ede9fe', border: '#c4b5fd',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with ONE big eye', mod: 'cyclops' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'missing a little tooth', mod: 'noTooth' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'missing a horn', mod: 'noHorn' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 36, ly: 50, rx: 64, ry: 50, er: 5.5, hat: [50, 24], bow: [74, 28] };
+            return `
+              <path d="M 30 33 Q 21 15 34 19 L 40 28 Z" fill="#fde047" stroke="#a16207" stroke-width="2.6" stroke-linejoin="round"/>
+              ${o.mod === 'noHorn' ? '' : '<path d="M 70 33 Q 79 15 66 19 L 60 28 Z" fill="#fde047" stroke="#a16207" stroke-width="2.6" stroke-linejoin="round"/>'}
+              <ellipse cx="18" cy="60" rx="8" ry="10" fill="#a855f7" stroke="#581c87" stroke-width="3"/>
+              <ellipse cx="82" cy="60" rx="8" ry="10" fill="#a855f7" stroke="#581c87" stroke-width="3"/>
+              <rect x="20" y="27" width="60" height="58" rx="28" fill="#c084fc" stroke="#581c87" stroke-width="3.4"/>
+              <ellipse cx="50" cy="72" rx="18" ry="9" fill="#e9d5ff"/>
+              ${o.mod === 'cyclops'
+                ? `<circle cx="50" cy="48" r="13" fill="#ffffff" stroke="#581c87" stroke-width="2.8"/><circle cx="50" cy="48" r="6.5" fill="#2e2240"/><circle cx="47.5" cy="45.5" r="2.2" fill="#ffffff"/>`
+                : drawEyes({ lx: 36, ly: 49, rx: 64, ry: 49, er: 5.6, face })
+              }
+              ${drawMouth({ mx: 50, my: 63, ms: 1.05, face, cheekL: [28, 60], cheekR: [72, 60], cheekColor: '#f472b6', cheekRadius: 4.8 })}
+              ${o.mod === 'noTooth' || ['sleepy', 'surprised', 'grumpy', 'flatMouth'].includes(face) ? '' : '<path d="M 46 66 L 50 72 L 54 66 Z" fill="#ffffff" stroke="#581c87" stroke-width="1.5"/>'}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'ghosts', name: 'Ghosts', singular: 'ghost', category: 'treats',
+          bg: '#f1f5f9', border: '#cbd5e1',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'wearing sunglasses', acc: 'sunglasses' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'sticking its tongue out', face: 'tongue' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'medium', label: 'with heart eyes', face: 'heart' },
+            { diff: 'tricky', label: 'looking sideways', face: 'lookSide' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with no rosy cheeks', mod: 'noCheeks' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const anchors = { lx: 38, ly: 49, rx: 62, ry: 49, er: 5.5, hat: [50, 21], bow: [71, 29] };
+            return `
+              <path d="M 22 52 C 22 21 78 21 78 52 L 78 81 C 72 88 66 79 61 81 C 55 88 45 88 39 81 C 34 79 28 88 22 81 Z"
+                    fill="#ffffff" stroke="#94a3b8" stroke-width="3.4" stroke-linejoin="round"/>
+              ${drawEyes({ lx: 38, ly: 49, rx: 62, ry: 49, er: 5.4, face })}
+              ${drawMouth({ mx: 50, my: 59, ms: 0.9, face, noCheeks: o.mod === 'noCheeks', cheekL: [29, 57], cheekR: [71, 57], cheekColor: '#fbcfe8', cheekRadius: 5.4 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        },
+        {
+          id: 'robots', name: 'Robots', singular: 'robot', category: 'treats',
+          bg: '#e0f2fe', border: '#7dd3fc',
+          variants: [
+            { diff: 'easy', label: 'sleepy', face: 'sleepy', zzz: true },
+            { diff: 'easy', label: 'with heart eyes', face: 'heart' },
+            { diff: 'easy', label: 'with a crown', acc: 'crown' },
+            { diff: 'easy', label: 'with a yellow antenna', mod: 'yellowOrb' },
+            { diff: 'medium', label: 'winking', face: 'wink' },
+            { diff: 'medium', label: 'with square eyes', face: 'squareEyes' },
+            { diff: 'medium', label: 'wearing a bow', acc: 'bow' },
+            { diff: 'medium', label: 'with a party hat', acc: 'partyhat' },
+            { diff: 'tricky', label: 'missing a side bolt', mod: 'noBolt' },
+            { diff: 'tricky', label: 'blinking one eye', face: 'oneBlink' },
+            { diff: 'tricky', label: 'with a straight mouth', face: 'flatMouth' },
+            { diff: 'tricky', label: 'with grumpy eyebrows', face: 'grumpy' }
+          ],
+          render(o = {}) {
+            const face = o.face || 'smile';
+            const orbFill = o.mod === 'yellowOrb' ? '#fde047' : '#f43f5e';
+            const orbStroke = o.mod === 'yellowOrb' ? '#a16207' : '#9f1239';
+            const anchors = { lx: 37, ly: 52, rx: 63, ry: 52, er: 5.2, hat: [50, 29], bow: [75, 32] };
+            return `
+              <line x1="50" y1="30" x2="50" y2="17" stroke="#475569" stroke-width="3.6" stroke-linecap="round"/>
+              <circle cx="50" cy="14" r="6" fill="${orbFill}" stroke="${orbStroke}" stroke-width="2.4"/>
+              <rect x="11" y="48" width="9" height="17" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="2.6"/>
+              ${o.mod === 'noBolt' ? '' : '<rect x="80" y="48" width="9" height="17" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="2.6"/>'}
+              <rect x="19" y="31" width="62" height="52" rx="16" fill="#cbd5e1" stroke="#334155" stroke-width="3.4"/>
+              <rect x="26" y="38" width="48" height="37" rx="11" fill="#0f172a"/>
+              ${drawEyes({ lx: 37, ly: 52, rx: 63, ry: 52, er: 5.2, face, eyeColor: '#38bdf8', sparkleColor: '#e0f2fe' })}
+              ${drawMouth({ mx: 50, my: 62, ms: 0.85, face, mouthColor: '#38bdf8', cheekL: [32, 62], cheekR: [68, 62], cheekColor: '#f472b6', cheekRadius: 3.6 })}
+              ${o.zzz ? drawZzz(85, 22) : ''}
+              ${drawAccessory(o.acc, anchors)}
+            `;
+          }
+        }
+      ];
+
+      /* ----------------------------------------------------------------
+       * 5. 6 CLASSIC LOOK-ALIKE EMOJI PAIR PACKS
+       *    For kids who love traditional emoji spotting too!
+       * ---------------------------------------------------------------- */
+      const EMOJI_PACKS = [
+        {
+          id: 'emoji-faces', name: 'Smiley Faces', singular: 'face', category: 'emoji',
+          bg: '#fef9c3', border: '#fde047', preview: '😊',
+          pairs: [
+            { diff: 'easy', base: '😀', odd: '😴', label: 'sleepy face' },
+            { diff: 'easy', base: '😊', odd: '😎', label: 'cool sunglasses face' },
+            { diff: 'easy', base: '😄', odd: '😜', label: 'silly winking face' },
+            { diff: 'medium', base: '😊', odd: '☺️', label: 'blushing shy face' },
+            { diff: 'medium', base: '😀', odd: '😁', label: 'big toothy grin' },
+            { diff: 'medium', base: '🙂', odd: '🙃', label: 'upside-down face' },
+            { diff: 'tricky', base: '😄', odd: '😆', label: 'squinting laughing face' },
+            { diff: 'tricky', base: '😮', odd: '😲', label: 'super surprised face' }
+          ]
+        },
+        {
+          id: 'emoji-treats', name: 'Yummy Treats', singular: 'treat', category: 'emoji',
+          bg: '#ffedd5', border: '#fdba74', preview: '🍩',
+          pairs: [
+            { diff: 'easy', base: '🍩', odd: '🍪', label: 'cookie' },
+            { diff: 'easy', base: '🧁', odd: '🎂', label: 'birthday cake' },
+            { diff: 'easy', base: '🍓', odd: '🍒', label: 'cherries' },
+            { diff: 'medium', base: '🍦', odd: '🍨', label: 'bowl of ice cream' },
+            { diff: 'medium', base: '🍎', odd: '🍅', label: 'tomato' },
+            { diff: 'medium', base: '🍊', odd: '🍋', label: 'lemon' },
+            { diff: 'tricky', base: '🍉', odd: '🍈', label: 'melon' },
+            { diff: 'tricky', base: '🥐', odd: '🥖', label: 'baguette' }
+          ]
+        },
+        {
+          id: 'emoji-ocean', name: 'Ocean Friends', singular: 'sea friend', category: 'emoji',
+          bg: '#e0f2fe', border: '#7dd3fc', preview: '🐠',
+          pairs: [
+            { diff: 'easy', base: '🐟', odd: '🐠', label: 'tropical fish' },
+            { diff: 'easy', base: '🐙', odd: '🦑', label: 'squid' },
+            { diff: 'easy', base: '🦀', odd: '🦞', label: 'lobster' },
+            { diff: 'medium', base: '🐬', odd: '🐳', label: 'spouting whale' },
+            { diff: 'medium', base: '🐢', odd: '🐸', label: 'frog' },
+            { diff: 'tricky', base: '🦈', odd: '🐋', label: 'whale' },
+            { diff: 'tricky', base: '🐡', odd: '🐟', label: 'fish' }
+          ]
+        },
+        {
+          id: 'emoji-animals', name: 'Pet Parade', singular: 'pet', category: 'emoji',
+          bg: '#dcfce7', border: '#86efac', preview: '🐱',
+          pairs: [
+            { diff: 'easy', base: '🐶', odd: '🦊', label: 'fox' },
+            { diff: 'easy', base: '🐻', odd: '🐨', label: 'koala' },
+            { diff: 'easy', base: '🦆', odd: '🐥', label: 'baby chick' },
+            { diff: 'medium', base: '🐱', odd: '😸', label: 'grinning kitty' },
+            { diff: 'medium', base: '🐵', odd: '🙈', label: 'peek-a-boo monkey' },
+            { diff: 'medium', base: '🐮', odd: '🐷', label: 'piggy' },
+            { diff: 'tricky', base: '🐰', odd: '🐹', label: 'hamster' },
+            { diff: 'tricky', base: '🐯', odd: '🦁', label: 'lion' }
+          ]
+        },
+        {
+          id: 'emoji-vehicles', name: 'Zoom & Play', singular: 'zoomer', category: 'emoji',
+          bg: '#ede9fe', border: '#c4b5fd', preview: '🚗',
+          pairs: [
+            { diff: 'easy', base: '🚗', odd: '🚙', label: 'blue SUV' },
+            { diff: 'easy', base: '🚀', odd: '✈️', label: 'airplane' },
+            { diff: 'easy', base: '⚽', odd: '🏀', label: 'basketball' },
+            { diff: 'medium', base: '🚌', odd: '🚐', label: 'minibus' },
+            { diff: 'medium', base: '🚕', odd: '🚓', label: 'police car' },
+            { diff: 'tricky', base: '🚂', odd: '🚃', label: 'train car' },
+            { diff: 'tricky', base: '⛵', odd: '🚤', label: 'speedboat' }
+          ]
+        },
+        {
+          id: 'emoji-nature', name: 'Garden & Sky', singular: 'picture', category: 'emoji',
+          bg: '#fce7f3', border: '#f9a8d4', preview: '🌻',
+          pairs: [
+            { diff: 'easy', base: '🌻', odd: '🌼', label: 'blossom' },
+            { diff: 'easy', base: '🌲', odd: '🌳', label: 'round tree' },
+            { diff: 'easy', base: '🦋', odd: '🐝', label: 'bumblebee' },
+            { diff: 'medium', base: '⭐', odd: '🌟', label: 'glowing star' },
+            { diff: 'medium', base: '🌙', odd: '🌛', label: 'moon with a face' },
+            { diff: 'tricky', base: '🍀', odd: '🌿', label: 'leafy sprig' },
+            { diff: 'tricky', base: '🍁', odd: '🍂', label: 'falling leaves' }
+          ]
+        }
+      ];
+
+      // Combine all 30 playable packs
+      const ALL_PACKS = [...SVG_PACKS, ...EMOJI_PACKS];
+
+      /* ----------------------------------------------------------------
+       * 6. GAME STATE & PERSISTENCE
+       * ---------------------------------------------------------------- */
+      const state = {
+        gridSize: 12,        // 9, 12, 15, or 20
+        difficulty: 'easy',  // 'easy' | 'medium' | 'tricky' | 'mix'
+        mode: 'free',        // 'free' | 'r5' | 'r10' | 'rush'
+        category: 'all',
+        autoNext: false,
+        soundEnabled: true,
+        multiMode: false,
+        selectedMultiIds: new Set(),
+
+        // Lifetime stats
+        totalFound: 0,
+
+        // Current session state
+        activePool: [],      // array of pack objects
+        currentPack: null,
+        oddIndex: 0,
+        oddLabel: '',
+        roundLocked: false,
+        roundFoundCount: 0,
+        firstTryCount: 0,
+        firstTryEligible: true,
+        streak: 0,
+        targetRounds: null,
+        sessionStartTime: 0,
+        rushSecondsLeft: 60,
+        rushTimerId: null,
+        autoNextTimerId: null,
+        awaitingEmbeddedCue: false,
+        resumeAfterCue: false,
+        lastVariantKey: ''
+      };
+
+      const STORAGE_KEY = 'spot_odd_one_out_prefs_v1';
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if ([9, 12, 15, 20].includes(p.gridSize)) state.gridSize = p.gridSize;
+          if (['easy', 'medium', 'tricky', 'mix'].includes(p.difficulty)) state.difficulty = p.difficulty;
+          if (['free', 'r5', 'r10', 'rush'].includes(p.mode)) state.mode = p.mode;
+          if (typeof p.autoNext === 'boolean') state.autoNext = p.autoNext;
+          if (typeof p.soundEnabled === 'boolean') state.soundEnabled = p.soundEnabled;
+          if (typeof p.totalFound === 'number' && p.totalFound >= 0) state.totalFound = p.totalFound;
+        } catch (_) {}
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            gridSize: state.gridSize,
+            difficulty: state.difficulty,
+            mode: state.mode,
+            autoNext: state.autoNext,
+            soundEnabled: state.soundEnabled,
+            totalFound: state.totalFound
+          }));
+        } catch (_) {}
+      }
+
+      /* ----------------------------------------------------------------
+       * 7. DOM REFERENCES & HELPERS
+       * ---------------------------------------------------------------- */
+      const el = {
+        viewMenu: document.getElementById('view-menu'),
+        viewGame: document.getElementById('view-game'),
+        heroShowcase: document.getElementById('hero-showcase'),
+        menuTotalFound: document.getElementById('menu-total-found'),
+        themeGrid: document.getElementById('theme-grid'),
+        categoryTabs: document.getElementById('category-tabs'),
+        btnMultiToggle: document.getElementById('btn-multi-toggle'),
+        multiToggleLabel: document.getElementById('multi-toggle-label'),
+        multiHintBar: document.getElementById('multi-hint-bar'),
+        btnMultiClear: document.getElementById('btn-multi-clear'),
+        multiPlayBar: document.getElementById('multi-play-bar'),
+        multiCountText: document.getElementById('multi-count-text'),
+        btnMultiStart: document.getElementById('btn-multi-start'),
+        btnRandomMix: document.getElementById('btn-random-mix'),
+        btnSoundMenu: document.getElementById('btn-sound-menu'),
+        btnSoundGame: document.getElementById('btn-sound-game'),
+        btnBackMenu: document.getElementById('btn-back-menu'),
+        btnGameOptions: document.getElementById('btn-game-options'),
+        gameOptionsMenu: document.getElementById('game-options-menu'),
+        btnSkipRound: document.getElementById('btn-skip-round'),
+        skipRoundLabel: document.getElementById('skip-round-label'),
+        btnRandomize: document.getElementById('btn-randomize'),
+        btnChangeDifficulty: document.getElementById('btn-change-difficulty'),
+        difficultyOptions: document.getElementById('difficulty-options'),
+        btnChangeGridSize: document.getElementById('btn-change-grid-size'),
+        gridSizeOptions: document.getElementById('grid-size-options'),
+        gameRoundTitle: document.getElementById('game-round-title'),
+        btnHeaderNext: document.getElementById('btn-header-next'),
+        statProgressIcon: document.getElementById('stat-progress-icon'),
+        statProgressText: document.getElementById('stat-progress-text'),
+        statStreakText: document.getElementById('stat-streak-text'),
+        btnClue: document.getElementById('btn-clue'),
+        btnAutoNext: document.getElementById('btn-autonext'),
+        autoNextDot: document.getElementById('autonext-dot'),
+        btnQuickSwap: document.getElementById('btn-quick-swap'),
+        promptBanner: document.getElementById('prompt-banner'),
+        promptText: document.getElementById('prompt-text'),
+        autoNextTrack: document.getElementById('auto-next-track'),
+        autoNextFill: document.getElementById('auto-next-fill'),
+        boardFrame: document.getElementById('board-frame'),
+        gameGrid: document.getElementById('game-grid'),
+        btnNextRound: document.getElementById('btn-next-round'),
+        nextRoundLabel: document.getElementById('next-round-label'),
+        summaryModal: document.getElementById('summary-modal'),
+        summaryEmoji: document.getElementById('summary-emoji'),
+        summaryTitle: document.getElementById('summary-title'),
+        summarySubtitle: document.getElementById('summary-subtitle'),
+        sumFound: document.getElementById('sum-found'),
+        sumFirstTry: document.getElementById('sum-firsttry'),
+        sumTime: document.getElementById('sum-time'),
+        btnSumMenu: document.getElementById('btn-sum-menu'),
+        btnSumAgain: document.getElementById('btn-sum-again')
+      };
+
+      function wrapSvg(inner) {
+        return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function clearTimers() {
+        if (state.rushTimerId) {
+          clearInterval(state.rushTimerId);
+          state.rushTimerId = null;
+        }
+        if (state.autoNextTimerId) {
+          clearTimeout(state.autoNextTimerId);
+          state.autoNextTimerId = null;
+        }
+        el.autoNextTrack.classList.add('hidden');
+        el.autoNextFill.style.transitionDuration = '0ms';
+        el.autoNextFill.style.width = '0%';
+      }
+
+      /* ----------------------------------------------------------------
+       * 8. RENDERING THE INITIAL SELECTION PAGE
+       * ---------------------------------------------------------------- */
+      function renderHeroShowcase() {
+        const frog = SVG_PACKS.find(p => p.id === 'frogs');
+        if (!frog) return;
+        // 3 smiling frogs + 1 sleepy frog right in the header!
+        el.heroShowcase.innerHTML = [
+          `<div class="w-11 h-11 sm:w-12 sm:h-12">${wrapSvg(frog.render({}))}</div>`,
+          `<div class="w-11 h-11 sm:w-12 sm:h-12 float-slow">${wrapSvg(frog.render({ face: 'sleepy', zzz: true }))}</div>`,
+          `<div class="w-11 h-11 sm:w-12 sm:h-12 hidden sm:block">${wrapSvg(frog.render({}))}</div>`
+        ].join('');
+      }
+
+      function syncOptionPills() {
+        document.querySelectorAll('[data-grid]').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.grid) === state.gridSize);
+        });
+        document.querySelectorAll('[data-diff]').forEach(btn => {
+          const isMatch = btn.dataset.diff === state.difficulty;
+          btn.classList.remove('active', 'active-green', 'active-amber');
+          if (isMatch) {
+            btn.classList.add(state.difficulty === 'easy' ? 'active-green' : state.difficulty === 'tricky' ? 'active-amber' : 'active');
+          }
+        });
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+        document.querySelectorAll('#category-tabs [data-cat]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.cat === state.category);
+        });
+        el.menuTotalFound.textContent = state.totalFound;
+
+        // Sound icons
+        AudioFX.enabled = state.soundEnabled;
+        const icon = state.soundEnabled ? '🔊' : '🔇';
+        el.btnSoundMenu.textContent = icon;
+        el.btnSoundGame.textContent = icon;
+
+        // Auto-next pill indicator
+        el.autoNextDot.className = `w-2.5 h-2.5 rounded-full inline-block ${state.autoNext ? 'bg-emerald-500' : 'bg-slate-300'}`;
+        el.btnAutoNext.classList.toggle('border-emerald-400', state.autoNext);
+        el.btnAutoNext.classList.toggle('bg-emerald-50', state.autoNext);
+
+        // Multi-pick UI
+        el.multiToggleLabel.textContent = state.multiMode ? 'Done Picking' : 'Pick Multiple';
+        el.btnMultiToggle.classList.toggle('bg-emerald-50', state.multiMode);
+        el.btnMultiToggle.classList.toggle('border-emerald-400', state.multiMode);
+        el.multiHintBar.classList.toggle('hidden', !state.multiMode);
+        el.multiPlayBar.classList.toggle('hidden', !state.multiMode);
+
+        const count = state.selectedMultiIds.size;
+        el.multiCountText.textContent = count === 1 ? '1 pack selected' : `${count} packs selected`;
+        el.btnMultiStart.disabled = count === 0;
+      }
+
+      function renderThemeGrid() {
+        const list = state.category === 'all'
+          ? ALL_PACKS
+          : ALL_PACKS.filter(p => p.category === state.category);
+
+        el.themeGrid.innerHTML = '';
+
+        list.forEach(pack => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'theme-card flex flex-col items-center p-3 sm:p-3.5 text-center gap-2';
+          if (state.multiMode && state.selectedMultiIds.has(pack.id)) {
+            card.classList.add('selected-multi');
+          }
+
+          // Top badges (Classic / Emoji / Multi checkbox)
+          let topRight = '';
+          if (state.multiMode) {
+            const checked = state.selectedMultiIds.has(pack.id);
+            topRight = `<span class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${checked ? 'bg-emerald-500 border-emerald-600 text-white' : 'bg-white/90 border-slate-300 text-transparent'}">✓</span>`;
+          } else if (pack.badge) {
+            topRight = `<span class="absolute top-2.5 right-2.5 bg-amber-300 text-amber-950 border border-amber-400 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wide">${pack.badge}</span>`;
+          } else if (pack.category === 'emoji') {
+            topRight = `<span class="absolute top-2.5 right-2.5 bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wide">Emoji</span>`;
+          }
+
+          const previewVisual = pack.render
+            ? `<div class="w-16 h-16 sm:w-20 sm:h-20 transition-transform duration-200 group-hover:scale-110">${wrapSvg(pack.render({}))}</div>`
+            : `<div class="text-5xl sm:text-[3.4rem] leading-none py-1 select-none">${pack.preview}</div>`;
+
+          card.innerHTML = `
+            ${topRight}
+            <div class="w-full rounded-2xl py-2.5 sm:py-3 flex items-center justify-center border-2"
+                 style="background-color: ${pack.bg}; border-color: ${pack.border}66;">
+              ${previewVisual}
+            </div>
+            <div class="font-display font-bold text-base sm:text-lg text-[#33294a] leading-tight">
+              ${pack.name}
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            AudioFX.click();
+            if (state.multiMode) {
+              if (state.selectedMultiIds.has(pack.id)) {
+                state.selectedMultiIds.delete(pack.id);
+              } else {
+                state.selectedMultiIds.add(pack.id);
+              }
+              syncOptionPills();
+              renderThemeGrid();
+            } else {
+              startSession([pack]);
+            }
+          });
+
+          el.themeGrid.appendChild(card);
+        });
+      }
+
+      /* ----------------------------------------------------------------
+       * 9. STARTING & MANAGING GAME SESSIONS
+       * ---------------------------------------------------------------- */
+      function startSession(packPool) {
+        clearTimers();
+        el.summaryModal.classList.add('hidden');
+
+        state.activePool = packPool && packPool.length > 0 ? [...packPool] : [...ALL_PACKS];
+        state.roundFoundCount = 0;
+        state.firstTryCount = 0;
+        state.streak = 0;
+        state.sessionStartTime = Date.now();
+        state.lastVariantKey = '';
+        state.roundLocked = false;
+
+        if (state.mode === 'r5') state.targetRounds = 5;
+        else if (state.mode === 'r10') state.targetRounds = 10;
+        else state.targetRounds = null;
+
+        // Show game view
+        el.viewMenu.classList.add('hidden');
+        el.viewGame.classList.remove('hidden');
+        el.viewGame.classList.add('view-enter');
+        window.scrollTo(0, 0);
+
+        // Start 60s rush timer if selected
+        if (state.mode === 'rush') {
+          state.rushSecondsLeft = 60;
+          updateProgressDisplay();
+          state.rushTimerId = setInterval(() => {
+            state.rushSecondsLeft--;
+            updateProgressDisplay();
+            if (state.rushSecondsLeft <= 0) {
+              clearTimers();
+              showSummary();
+            }
+          }, 1000);
+        }
+
+        dealNextRound();
+      }
+
+      function pickVariantForPack(pack) {
+        const list = pack.render ? pack.variants : pack.pairs;
+        let candidates = state.difficulty === 'mix'
+          ? list
+          : list.filter(v => v.diff === state.difficulty);
+        if (candidates.length === 0) candidates = list;
+
+        // Avoid repeating the exact same (pack + label) twice in a row
+        const filtered = candidates.filter(v => `${pack.id}:${v.label}` !== state.lastVariantKey);
+        const finalPool = filtered.length > 0 ? filtered : candidates;
+        const chosen = pickRandom(finalPool);
+        state.lastVariantKey = `${pack.id}:${chosen.label}`;
+        return chosen;
+      }
+
+      function dealNextRound() {
+        if (state.autoNextTimerId) {
+          clearTimeout(state.autoNextTimerId);
+          state.autoNextTimerId = null;
+        }
+        if (embeddedMode && !state.resumeAfterCue) {
+          state.awaitingEmbeddedCue = true;
+          window.parent.postMessage({ type: 'prepare-round' }, window.location.origin);
+          return;
+        }
+        state.resumeAfterCue = false;
+        state.awaitingEmbeddedCue = false;
+        el.skipRoundLabel.textContent = 'Skip this round';
+        el.autoNextTrack.classList.add('hidden');
+        el.autoNextFill.style.transitionDuration = '0ms';
+        el.autoNextFill.style.width = '0%';
+
+        // Pick next pack from activePool
+        const pool = state.activePool;
+        let pack = pickRandom(pool);
+        if (pool.length > 1 && state.currentPack) {
+          const others = pool.filter(p => p.id !== state.currentPack.id);
+          if (others.length > 0) pack = pickRandom(others);
+        }
+        state.currentPack = pack;
+
+        const variant = pickVariantForPack(pack);
+        state.oddIndex = Math.floor(Math.random() * state.gridSize);
+        state.roundLocked = false;
+        state.firstTryEligible = true;
+
+        // Friendly phrase for after the child finds it!
+        state.oddLabel = pack.render
+          ? `Found the ${pack.singular} that is ${variant.label}!`
+          : `Found the ${variant.label}!`;
+
+        // Update header & metadata
+        el.gameRoundTitle.textContent = pack.singular.charAt(0).toUpperCase() + pack.singular.slice(1);
+        updateProgressDisplay();
+
+        // Prompt banner reset
+        el.promptBanner.className = 'w-full max-w-2xl bg-white/90 border-2 border-purple-100 rounded-full px-5 py-2 shadow-sm text-center transition-all duration-200 flex items-center justify-center gap-2.5 flex-wrap';
+        el.promptText.innerHTML = `Spot the odd <span class="text-violet-600">${pack.singular}</span> out!`;
+
+        // Hide next button until found
+        el.btnNextRound.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+        el.btnHeaderNext.classList.add('hidden');
+
+        // Configure responsive grid columns & frame width
+        el.boardFrame.className = `board-frame board-${state.gridSize}`;
+        el.gameGrid.classList.remove('grid-cols-3', 'sm:grid-cols-4', 'grid-cols-4', 'grid-9', 'grid-12', 'grid-15', 'grid-20');
+        el.gameGrid.classList.add(`grid-${state.gridSize}`);
+        if (state.gridSize === 9) {
+          el.gameGrid.classList.add('grid-cols-3');
+        } else if (state.gridSize === 12) {
+          el.gameGrid.classList.add('grid-cols-3', 'sm:grid-cols-4');
+        } else if (state.gridSize === 15) {
+          el.gameGrid.classList.add('grid-cols-3', 'sm:grid-cols-5');
+        } else {
+          el.gameGrid.classList.add('grid-cols-4', 'sm:grid-cols-5');
+        }
+
+        // Build all tiles
+        el.gameGrid.innerHTML = '';
+        for (let i = 0; i < state.gridSize; i++) {
+          const isOdd = i === state.oddIndex;
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'game-tile';
+          tile.style.animationDelay = `${i * 22}ms`;
+          tile.setAttribute('aria-label', `${pack.singular} tile ${i + 1}`);
+
+          if (pack.render) {
+            tile.innerHTML = wrapSvg(pack.render(isOdd ? variant : {}));
+          } else {
+            tile.innerHTML = `<span class="emoji-glyph" aria-hidden="true">${isOdd ? variant.odd : variant.base}</span>`;
+          }
+
+          tile.addEventListener('click', (e) => handleTileTap(i, tile, e));
+          el.gameGrid.appendChild(tile);
+        }
+      }
+
+      function updateProgressDisplay() {
+        el.statStreakText.textContent = state.streak;
+        if (embeddedMode) {
+          el.statProgressIcon.classList.add('hidden');
+          el.statProgressText.textContent = `Found: ${state.roundFoundCount}`;
+        } else if (state.mode === 'rush') {
+          el.statProgressIcon.textContent = '⏱️';
+          el.statProgressText.textContent = `${state.rushSecondsLeft}s • ${state.roundFoundCount}`;
+        } else if (state.targetRounds) {
+          const shown = Math.min(state.roundFoundCount + (state.roundLocked ? 0 : 1), state.targetRounds);
+          el.statProgressIcon.textContent = '🏁';
+          el.statProgressText.textContent = `Round ${shown}/${state.targetRounds}`;
+        } else {
+          el.statProgressIcon.textContent = '🌟';
+          el.statProgressText.textContent = `Found: ${state.roundFoundCount}`;
+        }
+      }
+
+      function handleTileTap(index, tileEl) {
+        if (state.roundLocked) return;
+
+        if (index === state.oddIndex) {
+          // CORRECT!
+          state.roundLocked = true;
+          state.roundFoundCount++;
+          state.totalFound++;
+          state.streak++;
+          if (state.firstTryEligible) state.firstTryCount++;
+          savePrefs();
+          el.menuTotalFound.textContent = state.totalFound;
+          updateProgressDisplay();
+
+          AudioFX.found();
+
+          // Dim siblings & celebrate the odd tile!
+          Array.from(el.gameGrid.children).forEach((child, idx) => {
+            child.classList.add('locked');
+            child.classList.remove('clue-glow', 'wrong-shake');
+            if (idx === index) {
+              child.classList.add('winner');
+            } else {
+              child.classList.add('dimmed');
+            }
+          });
+
+          // Burst confetti directly from the found tile!
+          const rect = tileEl.getBoundingClientRect();
+          Confetti.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 42);
+
+          // Check if a fixed-round run just finished
+          const isFinalRound = state.targetRounds && state.roundFoundCount >= state.targetRounds;
+          el.nextRoundLabel.textContent = isFinalRound ? 'See My Stars!' : 'Next Round';
+          el.skipRoundLabel.textContent = isFinalRound ? 'See My Stars!' : 'Next round';
+          el.btnHeaderNext.classList.remove('hidden');
+
+          // Always reveal button unless auto-nexting immediately
+          el.btnNextRound.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+
+          // Auto-next in Rush mode (fast!) or when user enabled Auto-Next toggle
+          if (state.mode === 'rush' || state.autoNext) {
+            const delayMs = state.mode === 'rush' ? 850 : 1650;
+            el.autoNextTrack.classList.remove('hidden');
+            el.autoNextFill.style.transitionDuration = '0ms';
+            el.autoNextFill.style.width = '0%';
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                el.autoNextFill.style.transitionDuration = `${delayMs}ms`;
+                el.autoNextFill.style.width = '100%';
+              });
+            });
+            state.autoNextTimerId = setTimeout(() => {
+              advanceOrFinish();
+            }, delayMs);
+          }
+        } else {
+          // Friendly wrong tap!
+          state.firstTryEligible = false;
+          state.streak = 0;
+          updateProgressDisplay();
+          AudioFX.wrong();
+
+          tileEl.classList.remove('wrong-shake');
+          void tileEl.offsetWidth; // trigger reflow to replay animation
+          tileEl.classList.add('wrong-shake');
+
+        }
+      }
+
+      function advanceOrFinish() {
+        if (state.targetRounds && state.roundFoundCount >= state.targetRounds) {
+          showSummary();
+        } else {
+          dealNextRound();
+        }
+      }
+
+      function giveClue() {
+        if (state.roundLocked) return;
+        state.firstTryEligible = false;
+        const target = el.gameGrid.children[state.oddIndex];
+        if (!target) return;
+        target.classList.add('clue-glow');
+        AudioFX.clue();
+      }
+
+      function showSummary() {
+        clearTimers();
+        AudioFX.victory();
+        Confetti.cannon();
+
+        const elapsedSec = Math.max(1, Math.round((Date.now() - state.sessionStartTime) / 1000));
+        el.sumFound.textContent = state.roundFoundCount;
+        el.sumFirstTry.textContent = state.firstTryCount;
+        el.sumTime.textContent = state.mode === 'rush' ? '60s' : `${elapsedSec}s`;
+
+        if (state.mode === 'rush') {
+          el.summaryEmoji.textContent = state.roundFoundCount >= 12 ? '🚀' : '⚡';
+          el.summaryTitle.textContent = 'Time’s Up — Woohoo!';
+          el.summarySubtitle.textContent = `You spotted ${state.roundFoundCount} odd ones in 60 seconds!`;
+        } else {
+          el.summaryEmoji.textContent = state.firstTryCount === state.roundFoundCount ? '🏆' : '🌟';
+          el.summaryTitle.textContent = state.firstTryCount === state.roundFoundCount ? 'Eagle Eyes!' : 'Awesome Job!';
+          el.summarySubtitle.textContent = `You completed all ${state.roundFoundCount} rounds!`;
+        }
+
+        el.summaryModal.classList.remove('hidden');
+      }
+
+      function backToMenu() {
+        if (embeddedMode) {
+          window.parent.postMessage({ type: 'close-game' }, window.location.origin);
+          return;
+        }
+        clearTimers();
+        el.summaryModal.classList.add('hidden');
+        el.viewGame.classList.add('hidden');
+        el.viewMenu.classList.remove('hidden');
+        el.viewMenu.classList.add('view-enter');
+        window.scrollTo(0, 0);
+        syncOptionPills();
+        renderThemeGrid();
+      }
+
+      /* ----------------------------------------------------------------
+       * 10. EVENT BINDINGS
+       * ---------------------------------------------------------------- */
+      function bindEvents() {
+        // Grid size buttons
+        document.querySelectorAll('[data-grid]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AudioFX.click();
+            state.gridSize = Number(btn.dataset.grid);
+            savePrefs();
+            syncOptionPills();
+          });
+        });
+
+        // Difficulty buttons
+        document.querySelectorAll('[data-diff]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AudioFX.click();
+            state.difficulty = btn.dataset.diff;
+            savePrefs();
+            syncOptionPills();
+          });
+        });
+
+        // Game mode buttons
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AudioFX.click();
+            state.mode = btn.dataset.mode;
+            savePrefs();
+            syncOptionPills();
+          });
+        });
+
+        // Category tabs
+        document.querySelectorAll('#category-tabs [data-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AudioFX.click();
+            state.category = btn.dataset.cat;
+            syncOptionPills();
+            renderThemeGrid();
+          });
+        });
+
+        // Multi-pick mode toggle
+        el.btnMultiToggle.addEventListener('click', () => {
+          AudioFX.click();
+          state.multiMode = !state.multiMode;
+          syncOptionPills();
+          renderThemeGrid();
+        });
+
+        el.btnMultiClear.addEventListener('click', () => {
+          AudioFX.click();
+          state.selectedMultiIds.clear();
+          syncOptionPills();
+          renderThemeGrid();
+        });
+
+        el.btnMultiStart.addEventListener('click', () => {
+          if (state.selectedMultiIds.size === 0) return;
+          AudioFX.click();
+          const chosen = ALL_PACKS.filter(p => state.selectedMultiIds.has(p.id));
+          startSession(chosen);
+        });
+
+        // Surprise Mix (play randomly from all 30 packs or current tab!)
+        el.btnRandomMix.addEventListener('click', () => {
+          AudioFX.click();
+          const pool = state.category === 'all'
+            ? ALL_PACKS
+            : ALL_PACKS.filter(p => p.category === state.category);
+          startSession(pool);
+        });
+
+        // Sound toggles
+        const toggleSound = () => {
+          state.soundEnabled = !state.soundEnabled;
+          savePrefs();
+          syncOptionPills();
+          if (state.soundEnabled) AudioFX.click();
+        };
+        el.btnSoundMenu.addEventListener('click', toggleSound);
+        el.btnSoundGame.addEventListener('click', toggleSound);
+
+        // In-game header controls
+        el.btnBackMenu.addEventListener('click', () => {
+          AudioFX.click();
+          backToMenu();
+        });
+
+        el.btnGameOptions.addEventListener('click', () => {
+          const opening = el.gameOptionsMenu.classList.contains('hidden');
+          el.gameOptionsMenu.classList.toggle('hidden', !opening);
+          if (opening) {
+            el.difficultyOptions.classList.add('hidden');
+            el.gridSizeOptions.classList.add('hidden');
+            el.btnChangeDifficulty.setAttribute('aria-expanded', 'false');
+            el.btnChangeGridSize.setAttribute('aria-expanded', 'false');
+          }
+          el.btnGameOptions.setAttribute('aria-expanded', String(opening));
+        });
+
+        el.btnSkipRound.addEventListener('click', () => {
+          AudioFX.click();
+          el.gameOptionsMenu.classList.add('hidden');
+          el.difficultyOptions.classList.add('hidden');
+          el.gridSizeOptions.classList.add('hidden');
+          if (state.roundLocked) advanceOrFinish();
+          else dealNextRound();
+        });
+
+        el.btnRandomize.addEventListener('click', () => {
+          AudioFX.click();
+          el.gameOptionsMenu.classList.add('hidden');
+          el.difficultyOptions.classList.add('hidden');
+          el.gridSizeOptions.classList.add('hidden');
+          const originalPool = state.activePool;
+          const otherPacks = originalPool.filter(pack => !state.currentPack || pack.id !== state.currentPack.id);
+          if (otherPacks.length > 0) state.activePool = otherPacks;
+          state.resumeAfterCue = true;
+          dealNextRound();
+          state.activePool = originalPool;
+        });
+
+        el.btnChangeDifficulty.addEventListener('click', () => {
+          const opening = el.difficultyOptions.classList.contains('hidden');
+          el.difficultyOptions.classList.toggle('hidden', !opening);
+          if (opening) {
+            el.gridSizeOptions.classList.add('hidden');
+            el.btnChangeGridSize.setAttribute('aria-expanded', 'false');
+          }
+          el.btnChangeDifficulty.setAttribute('aria-expanded', String(opening));
+        });
+
+        document.querySelectorAll('[data-game-difficulty]').forEach(button => {
+          button.addEventListener('click', () => {
+            AudioFX.click();
+            state.difficulty = button.dataset.gameDifficulty;
+            savePrefs();
+            el.gameOptionsMenu.classList.add('hidden');
+            el.difficultyOptions.classList.add('hidden');
+            el.gridSizeOptions.classList.add('hidden');
+            el.btnChangeDifficulty.setAttribute('aria-expanded', 'false');
+            el.btnChangeGridSize.setAttribute('aria-expanded', 'false');
+            dealNextRound();
+          });
+        });
+
+        el.btnChangeGridSize.addEventListener('click', () => {
+          const opening = el.gridSizeOptions.classList.contains('hidden');
+          el.gridSizeOptions.classList.toggle('hidden', !opening);
+          if (opening) {
+            el.difficultyOptions.classList.add('hidden');
+            el.btnChangeDifficulty.setAttribute('aria-expanded', 'false');
+          }
+          el.btnChangeGridSize.setAttribute('aria-expanded', String(opening));
+        });
+
+        document.querySelectorAll('[data-game-grid-size]').forEach(button => {
+          button.addEventListener('click', () => {
+            AudioFX.click();
+            state.gridSize = Number(button.dataset.gameGridSize);
+            savePrefs();
+            el.gameOptionsMenu.classList.add('hidden');
+            el.difficultyOptions.classList.add('hidden');
+            el.gridSizeOptions.classList.add('hidden');
+            el.btnChangeDifficulty.setAttribute('aria-expanded', 'false');
+            el.btnChangeGridSize.setAttribute('aria-expanded', 'false');
+            dealNextRound();
+          });
+        });
+
+        el.btnHeaderNext.addEventListener('click', () => {
+          AudioFX.click();
+          advanceOrFinish();
+        });
+
+        document.addEventListener('click', (event) => {
+          if (!el.gameOptionsMenu.contains(event.target) && !el.btnGameOptions.contains(event.target)) {
+            el.gameOptionsMenu.classList.add('hidden');
+            el.difficultyOptions.classList.add('hidden');
+            el.gridSizeOptions.classList.add('hidden');
+            el.btnGameOptions.setAttribute('aria-expanded', 'false');
+            el.btnChangeDifficulty.setAttribute('aria-expanded', 'false');
+            el.btnChangeGridSize.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        el.btnClue.addEventListener('click', giveClue);
+
+        el.btnAutoNext.addEventListener('click', () => {
+          AudioFX.click();
+          state.autoNext = !state.autoNext;
+          savePrefs();
+          syncOptionPills();
+        });
+
+        el.btnQuickSwap.addEventListener('click', () => {
+          AudioFX.click();
+          // Switch temporarily to a different pack from ALL_PACKS
+          const others = ALL_PACKS.filter(p => !state.currentPack || p.id !== state.currentPack.id);
+          state.activePool = others;
+          dealNextRound();
+          // Restore full pool so future swaps stay varied
+          state.activePool = ALL_PACKS;
+        });
+
+        el.btnNextRound.addEventListener('click', () => {
+          AudioFX.click();
+          advanceOrFinish();
+        });
+
+        // Summary modal buttons
+        el.btnSumMenu.addEventListener('click', () => {
+          AudioFX.click();
+          backToMenu();
+        });
+        el.btnSumAgain.addEventListener('click', () => {
+          AudioFX.click();
+          startSession(state.activePool);
+        });
+
+        // Keyboard shortcuts for convenience on desktop
+        window.addEventListener('keydown', (e) => {
+          if (el.viewGame.classList.contains('hidden')) return;
+          if (!el.summaryModal.classList.contains('hidden')) return;
+          if ((e.key === 'Enter' || e.key === ' ') && state.roundLocked) {
+            e.preventDefault();
+            advanceOrFinish();
+          } else if (e.key === 'Escape') {
+            backToMenu();
+          }
+        });
+      }
+
+      window.addEventListener('message', (event) => {
+        if (!embeddedMode || event.source !== window.parent || event.origin !== window.location.origin) return;
+        if (event.data?.type === 'start-game') {
+          state.mode = 'free';
+          const requestedDifficulty = event.data.difficulty;
+          state.difficulty = requestedDifficulty === 'hard'
+            ? 'tricky'
+            : ['easy', 'medium'].includes(requestedDifficulty) ? requestedDifficulty : 'easy';
+          const requestedGridSize = Number(event.data.gridSize);
+          state.gridSize = [9, 12, 15, 20].includes(requestedGridSize) ? requestedGridSize : 12;
+          state.autoNext = false;
+          startSession(ALL_PACKS);
+        } else if (event.data?.type === 'resume-round' && state.awaitingEmbeddedCue) {
+          state.resumeAfterCue = true;
+          dealNextRound();
+        }
+      });
+
+      /* ----------------------------------------------------------------
+       * 11. BOOTSTRAP ON WINDOW LOAD
+       * ---------------------------------------------------------------- */
+      window.addEventListener('load', () => {
+        try {
+          loadPrefs();
+          Confetti.init();
+          renderHeroShowcase();
+          syncOptionPills();
+          renderThemeGrid();
+          bindEvents();
+        } catch (err) {
+          console.error('Initialization error:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
