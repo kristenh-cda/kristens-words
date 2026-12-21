@@ -9,6 +9,7 @@ type Props = {
   onLaunchConnectFour: () => void;
   onLaunchDice: () => void;
   onLaunchDots: () => void;
+  onLaunchBattleship: () => void;
   onLaunchWhackAMole: () => void;
   onLaunchHiddenTreasure: () => void;
   onLaunchFeedPuppy: () => void;
@@ -248,6 +249,17 @@ function OddOneOutIcon() {
   );
 }
 
+function BattleshipIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M7 46c5-4 9 4 14 0s9 4 14 0 9 4 14 0 7 0 8-1v9H7z" fill="#7dd3fc" />
+      <path d="M9 34h46l-6 10H16z" fill="#0284c7" stroke="#164e63" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M20 34v-9h24v9M27 25v-7h10v7M32 18v-6" fill="#cbd5e1" stroke="#334155" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M7 49c5-4 9 4 14 0s9 4 14 0 9 4 14 0 7 0 8-1" fill="none" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function FishingIcon() {
   return (
     <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
@@ -292,7 +304,7 @@ function SundaeIcon() {
   );
 }
 
-export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut, onLaunchFishing, onLaunchDressUp, onLaunchSundae }: Props) {
+export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchBattleship, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut, onLaunchFishing, onLaunchDressUp, onLaunchSundae }: Props) {
   const gridSpaceRef = useRef<HTMLDivElement>(null);
   const [gridLayout, setGridLayout] = useState({ columns: 5, tileSize: 44 });
 
@@ -311,6 +323,7 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
     { name: 'Tic Tac Toe', icon: <TicTacToeIcon />, launch: onLaunchTicTacToe },
     { name: 'Connect 4', icon: <ConnectFourIcon />, launch: onLaunchConnectFour },
     { name: 'Dots and Boxes', icon: <DotsAndBoxesIcon />, launch: onLaunchDots },
+    { name: 'Battleship', icon: <BattleshipIcon />, launch: onLaunchBattleship },
     { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
     { name: 'Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
     { name: 'Whack a Mole', icon: <WhackAMoleIcon />, launch: onLaunchWhackAMole },

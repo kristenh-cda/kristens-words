@@ -37,6 +37,7 @@ import { HiddenTreasureGame } from '@/components/games/HiddenTreasureGame';
 import { SpinnerGame } from '@/components/games/SpinnerGame';
 import { FeedThePuppyGame } from '@/components/games/FeedThePuppyGame';
 import { BoardGame } from '@/components/games/BoardGame';
+import { BattleshipGame } from '@/components/games/BattleshipGame';
 import { SpotTheOddOneOutGame } from '@/components/games/SpotTheOddOneOutGame';
 import { FishingGame } from '@/components/games/FishingGame';
 import { CreativeActivityGame } from '@/components/games/CreativeActivityGame';
@@ -121,6 +122,7 @@ export default function App() {
   const [showSpinner, setShowSpinner] = useState(false);
   const [showFeedPuppy, setShowFeedPuppy] = useState(false);
   const [showBoardGame, setShowBoardGame] = useState(false);
+  const [showBattleship, setShowBattleship] = useState(false);
   const [showOddOneOut, setShowOddOneOut] = useState(false);
   const [showFishing, setShowFishing] = useState(false);
   const [creativeGame, setCreativeGame] = useState<'dress-up' | 'sundae' | null>(null);
@@ -1068,6 +1070,10 @@ export default function App() {
             setShowActivities(false);
             setShowDots(true);
           }}
+          onLaunchBattleship={() => {
+            setShowActivities(false);
+            setShowBattleship(true);
+          }}
           onLaunchWhackAMole={() => {
             setShowActivities(false);
             setShowWhackAMole(true);
@@ -1108,6 +1114,7 @@ export default function App() {
       {showDice && <DiceGame mode={mode} onClose={() => setShowDice(false)} />}
 
       {showDots && <DotsAndBoxesGame mode={mode} onClose={() => setShowDots(false)} />}
+      {showBattleship && <BattleshipGame mode={mode} onClose={() => setShowBattleship(false)} />}
 
       {showWhackAMole && <WhackAMoleGame mode={mode} onClose={() => setShowWhackAMole(false)} />}
 
