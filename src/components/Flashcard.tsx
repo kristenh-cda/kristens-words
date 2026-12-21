@@ -290,7 +290,7 @@ export function Flashcard({
 
         {/* Bottom bar (not overlay) */}
         <div className="shrink-0 bg-black/60 backdrop-blur px-3 py-3">
-          <div className="mx-auto grid w-full max-w-[1920px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-1 sm:gap-4 sm:px-2 lg:px-6 2xl:px-10">
+          <div className="flashcard-toolbar mx-auto grid w-full max-w-[1920px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-1 sm:gap-4 sm:px-2 lg:px-6 2xl:px-10">
             {/* Left corner: mic (optional) + check/dash when anchored left */}
             <div className="flex items-center gap-2">
               {settings.showRecordButton && recordButton()}

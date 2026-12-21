@@ -72,7 +72,7 @@ export function OfflineImageSyncButton() {
       {progress.isDownloading
         ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
         : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }

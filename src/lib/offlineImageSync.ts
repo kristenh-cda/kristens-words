@@ -121,7 +121,7 @@ function imageCacheUrls(cache: Cache): Promise<Set<string>> {
 }
 
 function findCachedCandidate(item: CatalogItem, cachedUrls: Set<string>): string | undefined {
-  return item.candidates.find((url) => cachedUrls.has(url));
+  return item.candidates.find((url) => cachedUrls.has(new URL(url).href));
 }
 
 async function fetchImageCandidate(url: string): Promise<Response> {

@@ -14,7 +14,7 @@ export function DataStats({ correct, tries }: Props) {
   const pct = total > 0 ? Math.round((correct / total) * 100) : null;
 
   return (
-    <div className="flex items-center gap-3 bg-white rounded-full px-4 py-2 shadow-md border border-gray-200">
+    <div className="flex items-center gap-1 sm:gap-3 bg-white rounded-full px-2 sm:px-4 py-2 shadow-md border border-gray-200">
       <span className="flex items-center gap-1 text-sm font-semibold text-green-600 tabular-nums">
         <Check className="w-4 h-4" />
         {correct}

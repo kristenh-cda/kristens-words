@@ -3,15 +3,38 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: 'Ms Madi';
-  src: url('/fonts/MsMadi-Regular.ttf') format('truetype');
+  font-family: 'Sacramento';
+  src: url('/fonts/Sacramento-Regular.ttf') format('truetype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 
 .app-title-script {
-  font-family: 'Ms Madi', cursive;
+  font-family: 'Sacramento', cursive;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .flashcard-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .flashcard-toolbar > div:nth-child(2) {
+    order: 3;
+    width: 100%;
+  }
+
+  .flashcard-toolbar > div:nth-child(3) {
+    margin-left: auto;
+  }
+
+  .flashcard-toolbar .action-btn {
+    min-width: 44px;
+    padding-inline: 0.75rem;
+  }
 }
 
 button {
