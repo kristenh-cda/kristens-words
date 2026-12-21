@@ -21,6 +21,7 @@ import {
 } from '@/data/words';
 import { DataPillWidget } from '@/components/DataPillWidget';
 import { FlashcardImage } from '@/components/FlashcardImage';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { r2ImagePaths, rememberSuccess } from '@/lib/images';
 import { formatWordDisplay } from '@/lib/formatters';
@@ -161,7 +162,7 @@ function TreasureChest({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={winner ? `Open treasure chest ${index + 1}` : `Open word chest ${index + 1}`}
+      aria-label={opened ? `Chest ${index + 1}: ${target?.word ?? (winner ? 'treasure' : 'empty')}` : `Open chest ${index + 1}`}
       className={`treasure-chest-button relative overflow-visible p-1 transition-transform duration-200 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300 ${
         opened ? 'cursor-default' : 'cursor-pointer hover:-translate-y-1 hover:scale-105 active:scale-95'
       } ${disabled && !opened ? 'opacity-70' : ''}`}
@@ -237,7 +238,6 @@ function TreasureChest({
           <path d="M78 66h4l1 6h-6z" fill={skin.shadow} />
         </g>
       </svg>
-      <span className="sr-only">{target?.word ?? 'Treasure'}</span>
     </button>
   );
 }
@@ -247,6 +247,8 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
   const [boxCount, setBoxCount] = useState<number>(BOX_COUNT_OPTIONS[0]);
   const [pool, setPool] = useState<Target[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
+  const [noWords, setNoWords] = useState(false);
   const [chestTargets, setChestTargets] = useState<ChestTarget[] | null>(null);
   const [treasureIndex, setTreasureIndex] = useState<number | null>(null);
   const [openedChests, setOpenedChests] = useState<Set<number>>(new Set());
@@ -294,12 +296,15 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
     setStep(3);
   };
 
-  const beginGame = () => {
+  const beginGame = (withoutWords = noWords) => {
     const selected = pool.filter((target) => picked.has(target.key));
-    if (selected.length !== targetCount) return;
-    const arranged = shuffled<ChestTarget>([...selected, null]);
+    if (!withoutWords && selected.length < Math.max(targetCount, wordsPerTurn)) return;
+    const arranged = withoutWords
+      ? Array<ChestTarget>(boxCount).fill(null)
+      : shuffled<ChestTarget>([...selected.slice(0, targetCount), null]);
     setChestTargets(arranged);
-    setTreasureIndex(arranged.findIndex((target) => target === null));
+    setTreasureIndex(withoutWords ? Math.floor(Math.random() * boxCount) : arranged.findIndex((target) => target === null));
+    setNoWords(withoutWords);
     setOpenedChests(new Set());
     setRevealIndex(null);
     setRevealPhase(null);
@@ -310,13 +315,14 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
   };
 
   const randomPick = () => {
-    setPicked(new Set(shuffled(pool).slice(0, targetCount).map((target) => target.key)));
+    setPicked(new Set(shuffled(pool).slice(0, targetCount * wordsPerTurn).map((target) => target.key)));
   };
 
   const resetToStep1 = () => {
     timers.current.forEach(window.clearTimeout);
     timers.current = [];
     setStep(1);
+    setNoWords(false);
     setPool([]);
     setPicked(new Set());
     setChestTargets(null);
@@ -334,10 +340,11 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
     if (revealIndex !== null || openedChests.has(index)) return;
     const target = chestTargets?.[index];
     setOpenedChests((current) => new Set(current).add(index));
-    if (!target) {
+    if (index === treasureIndex) {
       setFoundTreasure(true);
       return;
     }
+    if (!target) return;
     const chest = chestRefs.current[index];
     if (!chest) return;
     setAnchorRect(chest.getBoundingClientRect());
@@ -360,7 +367,7 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
   };
 
   const startNewRound = () => {
-    beginGame();
+    beginGame(noWords);
   };
 
   const selectedCount = pool.reduce((count, target) => count + Number(picked.has(target.key)), 0);
@@ -431,6 +438,7 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
           startLabel="Choose words"
           onStart={(_words, sources) => setWordPool(sources)}
           onClose={() => setStep(1)}
+          secondaryAction={{ label: 'Play without target words', onClick: () => beginGame(true) }}
         />
       </div>
     );
@@ -457,9 +465,16 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
           </div>
 
           <div className="flex-1 overflow-y-auto px-6 py-4">
+            <WordsPerTurn value={wordsPerTurn} onChange={(count) => {
+              setWordsPerTurn(count);
+              setPicked((current) => new Set([...current].slice(0, targetCount * count)));
+            }} />
+            {selectedCount >= Math.max(targetCount, wordsPerTurn) && selectedCount < targetCount * wordsPerTurn && (
+              <p className="mb-2 text-sm text-amber-700">Words will repeat across turns; each turn still uses different words.</p>
+            )}
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-gray-700">
-                Pick {targetCount} words <span className="font-normal text-gray-400">({selectedCount}/{targetCount} selected)</span>
+                Pick {targetCount} to {targetCount * wordsPerTurn} words <span className="font-normal text-gray-400">({selectedCount} selected)</span>
               </h3>
               <button
                 onClick={randomPick}
@@ -485,7 +500,7 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
                       setPicked((previous) => {
                         const next = new Set(previous);
                         if (next.has(target.key)) next.delete(target.key);
-                        else if (next.size < targetCount) next.add(target.key);
+                        else if (next.size < targetCount * wordsPerTurn) next.add(target.key);
                         return next;
                       })
                     }
@@ -521,11 +536,11 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
               <span className="text-sm text-gray-500">
                 {selectedCount === 0
                   ? 'Tap cards to add words to the chests'
-                  : `${selectedCount} of ${targetCount} target words selected`}
+                  : `${selectedCount} target words selected`}
               </span>
               <button
-                onClick={beginGame}
-                disabled={selectedCount !== targetCount}
+                onClick={() => beginGame(false)}
+                disabled={selectedCount < Math.max(targetCount, wordsPerTurn)}
                 className="flex items-center gap-2 rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <PlayCircle className="h-4 w-4" />
@@ -672,7 +687,11 @@ export function HiddenTreasureGame({ mode, onClose }: Props) {
         />
       </main>
 
-      {revealIndex !== null && activeTarget && anchorRect && revealPhase &&
+      {revealIndex !== null && activeTarget && anchorRect && revealPhase === 'ready' && wordsPerTurn > 1 && (
+        <GameWordCard target={activeTarget} targets={pool.filter((target) => picked.has(target.key))} wordsPerTurn={wordsPerTurn}
+          onClose={closeReveal} onCorrect={() => scoreChest(true)} onTryAgain={() => scoreChest(false)} />
+      )}
+      {revealIndex !== null && activeTarget && anchorRect && revealPhase && (revealPhase !== 'ready' || wordsPerTurn === 1) &&
         createPortal(
           revealPhase === 'ready' ? (
             <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/30">

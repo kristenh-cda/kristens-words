@@ -4,7 +4,6 @@ import {
   Check,
   Sparkles,
   ChevronLeft,
-  Minus,
   Trophy,
   RotateCcw,
   CheckCheck,
@@ -22,6 +21,7 @@ import {
 } from '@/data/words';
 import { groupSourcesForPicker, toggleableKeysForCategory, isSelectableCategory, type PickerCategoryGroup } from '@/components/pickerGroups';
 import { FlashcardImage } from '@/components/FlashcardImage';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 import { formatWordDisplay } from '@/lib/formatters';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { DataPillWidget } from '@/components/DataPillWidget';
@@ -41,7 +41,6 @@ function getDieSize() {
   return Math.floor(Math.max(120, Math.min(window.innerWidth * 0.92, availableHeight, MAX_DIE_SIZE)));
 }
 
-const CARD_COUNTS = [0, 1, 2, 3, 4, 5, 6];
 
 function categoryForSource(source: SelectableSource): SoundCategory {
   return findCategory(source.categoryId) ?? categories[0] ?? languageCategories[0];
@@ -187,7 +186,6 @@ export function DiceGame({ mode, onClose }: Props) {
   const [phase, setPhase] = useState<'idle' | 'reveal' | 'single-card' | 'multi-cards'>('idle');
   const [singleCard, setSingleCard] = useState<{ word: string; source: SelectableSource } | null>(null);
   const [multiCards, setMultiCards] = useState<{ word: string; source: SelectableSource }[]>([]);
-  const [cardScores, setCardScores] = useState<(0 | 1 | null)[]>([]);
   const [correctCount, setCorrectCount] = useState(0);
   const [tryCount, setTryCount] = useState(0);
   const [showData, setShowData] = useState(true);
@@ -209,7 +207,7 @@ export function DiceGame({ mode, onClose }: Props) {
     const out: { word: string; source: SelectableSource }[] = [];
     for (const s of chosenSources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -252,23 +250,25 @@ export function DiceGame({ mode, onClose }: Props) {
   // MixedModePicker hands back the full word pool and its sources.
   const handleDeckSelected = useCallback((words: string[], sources: SelectableSource[]) => {
     setSelectedSourceKeys(new Set(sources.map((s) => sourceKey(s))));
-    setPickedWords(new Set(words.map((w) => w.toLowerCase())));
+    setPickedWords(new Set(words.map((w) => w.trim().toLowerCase())));
+    setMaxCards((count) => count || 1);
     setStep(2);
   }, []);
 
   const toggleWord = (word: string) => {
     setPickedWords((prev) => {
       const next = new Set(prev);
-      if (next.has(word)) next.delete(word);
-      else next.add(word);
+      const key = word.trim().toLowerCase();
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
 
-  const selectAllWords = () => setPickedWords(new Set(poolWords.map((p) => p.word)));
+  const selectAllWords = () => setPickedWords(new Set(poolWords.map((p) => p.word.trim().toLowerCase())));
 
   const beginGame = useCallback(() => {
-    const picked = poolWords.filter((p) => pickedWords.has(p.word.toLowerCase()));
+    const picked = poolWords.filter((p) => pickedWords.has(p.word.trim().toLowerCase()));
     if (picked.length === 0) return;
     setTargets(picked);
     setRolled(null);
@@ -295,7 +295,7 @@ export function DiceGame({ mode, onClose }: Props) {
   const drawCards = (n: number) => {
     if (targets.length === 0) return [];
     const shuffled = [...targets].sort(() => Math.random() - 0.5);
-    return Array.from({ length: n }, (_, i) => shuffled[i % shuffled.length]);
+    return shuffled.slice(0, n);
   };
 
   const roll = () => {
@@ -341,9 +341,8 @@ export function DiceGame({ mode, onClose }: Props) {
         setPhase('reveal');
         timeoutsRef.current.push(
           window.setTimeout(() => {
-            const n = Math.min(value, maxCards);
+            const n = maxCards;
             setMultiCards(drawCards(n));
-            setCardScores(Array(n).fill(null));
             setPhase('multi-cards');
           }, 1000),
         );
@@ -364,23 +363,9 @@ export function DiceGame({ mode, onClose }: Props) {
     setPhase('reveal');
   };
 
-  const scoreMultiCard = (index: number, kind: 'correct' | 'try') => {
-    evaluate(kind);
-    setCardScores((prev) => prev.map((s, i) => (i === index ? (kind === 'correct' ? 1 : 0) : s)));
-  };
-
-  // Multi-card: scoring dismisses that card; closing the last one returns to the die
-  const removeMultiCard = (index: number) => {
-    setMultiCards((prev) => {
-      const next = prev.filter((_, i) => i !== index);
-      if (next.length === 0) {
-        setCardScores([]);
-        setPhase('idle');
-      } else {
-        setCardScores((scores) => scores.filter((_, i) => i !== index));
-      }
-      return next;
-    });
+  const closeMultiCards = () => {
+    setMultiCards([]);
+    setPhase('idle');
   };
 
   const resetToStep1 = () => {
@@ -439,6 +424,7 @@ export function DiceGame({ mode, onClose }: Props) {
           {/* Step 2: Word selection + cards per roll */}
           {step === 2 && (
             <div className="flex-1 min-h-0 flex flex-col px-6 py-4">
+              <WordsPerTurn value={maxCards || 1} onChange={setMaxCards} />
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
                 <h3 className="text-sm font-bold text-gray-700">
                   Pick target words <span className="font-normal text-gray-400">({pickedWords.size} selected)</span>
@@ -452,32 +438,10 @@ export function DiceGame({ mode, onClose }: Props) {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 mb-2 shrink-0">
-                <span className="text-xs font-medium text-gray-500">Max cards per roll</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {CARD_COUNTS.map((n) => {
-                    const active = n === maxCards;
-                    return (
-                      <button
-                        key={n}
-                        onClick={() => setMaxCards(n)}
-                        className={`w-8 h-8 rounded-lg text-sm font-bold border transition-all ${
-                          active
-                            ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                            : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               <div className="flex-1 min-h-0 overflow-y-auto">
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
                   {poolWords.map(({ word, source }) => {
-                    const sel = pickedWords.has(word);
+                    const sel = pickedWords.has(word.trim().toLowerCase());
                     return (
                       <button
                         key={`${source.subId}-${source.groupId}-${word}`}
@@ -533,7 +497,7 @@ export function DiceGame({ mode, onClose }: Props) {
               {step === 2 && (
                 <button
                   onClick={beginGame}
-                  disabled={pickedWords.size === 0}
+                  disabled={pickedWords.size < maxCards}
                   className="px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Begin
@@ -610,123 +574,24 @@ export function DiceGame({ mode, onClose }: Props) {
 
       {/* Single full-screen flashcard modal (max cards = 1) */}
       {phase === 'single-card' && singleCard && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden relative">
-            <div className="flex-1 min-h-0 aspect-square max-h-[60vh]">
-              <FlashcardImage
-                word={singleCard.word}
-                category={categoryForSource(singleCard.source)}
-                subId={singleCard.source.subId}
-                groupId={singleCard.source.groupId}
-              />
-            </div>
-
-            {/* Evaluation controls: score and dismiss in one tap */}
-            <div className="shrink-0 flex items-center justify-center gap-3 px-4 py-4 border-t border-gray-100 bg-gray-50">
-              <button
-                onClick={() => {
-                  evaluate('correct');
-                  closeSingleCard();
-                }}
-                className="w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Correct"
-              >
-                <Check className="w-6 h-6" />
-              </button>
-              <button
-                onClick={() => {
-                  evaluate('try');
-                  closeSingleCard();
-                }}
-                className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Try again"
-              >
-                <Minus className="w-6 h-6" />
-              </button>
-            </div>
-
-            {/* Bottom-right X: close the card; the die keeps rolling underneath */}
-            <button
-              onClick={closeSingleCard}
-              className="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-gray-900/70 hover:bg-gray-900/90 text-white flex items-center justify-center backdrop-blur shadow transition-colors"
-              title="Close card"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+        <GameWordCard
+          target={{ key: singleCard.word.toLowerCase(), word: singleCard.word, category: categoryForSource(singleCard.source), subId: singleCard.source.subId, groupId: singleCard.source.groupId }}
+          onClose={closeSingleCard}
+          onCorrect={() => { evaluate('correct'); closeSingleCard(); }}
+          onTryAgain={() => { evaluate('try'); closeSingleCard(); }}
+        />
       )}
 
       {/* Multi-card modal (max cards >= 2) */}
       {phase === 'multi-cards' && multiCards.length > 0 && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden relative">
-            <div className="shrink-0 flex items-center justify-between px-5 py-3 border-b border-gray-100">
-              <h3 className="text-sm font-bold text-gray-700">
-                {multiCards.length} card{multiCards.length === 1 ? '' : 's'} · roll {rolled}
-              </h3>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto p-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {multiCards.map((card, i) => {
-                  return (
-                    <div
-                      key={`${card.word}-${i}`}
-                      className="rounded-xl overflow-hidden border-2 border-gray-100 flex flex-col bg-white"
-                    >
-                      <div className="aspect-square bg-gray-50">
-                        <FlashcardImage
-                          word={card.word}
-                          category={categoryForSource(card.source)}
-                          subId={card.source.subId}
-                          groupId={card.source.groupId}
-                        />
-                      </div>
-                      <span className="block text-xs font-medium text-gray-700 capitalize truncate px-2 py-1 text-center">
-                        {card.word}
-                      </span>
-                      <div className="shrink-0 flex items-center justify-center gap-2 px-2 py-2 border-t border-gray-100">
-                        <button
-                          onClick={() => {
-                            scoreMultiCard(i, 'correct');
-                            removeMultiCard(i);
-                          }}
-                          className="w-9 h-9 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow transition-all active:scale-95"
-                          title="Correct"
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            scoreMultiCard(i, 'try');
-                            removeMultiCard(i);
-                          }}
-                          className="w-9 h-9 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center shadow transition-all active:scale-95"
-                          title="Try again"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Bottom-right X: close and keep rolling */}
-            <button
-              onClick={() => {
-                setMultiCards([]);
-                setPhase('idle');
-              }}
-              className="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-gray-900/70 hover:bg-gray-900/90 text-white flex items-center justify-center backdrop-blur shadow transition-colors"
-              title="Close cards"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+        <GameWordCard
+          target={{ key: multiCards[0].word.toLowerCase(), word: multiCards[0].word, category: categoryForSource(multiCards[0].source), subId: multiCards[0].source.subId, groupId: multiCards[0].source.groupId }}
+          targets={multiCards.map(({ word, source }) => ({ key: word.toLowerCase(), word, category: categoryForSource(source), subId: source.subId, groupId: source.groupId }))}
+          wordsPerTurn={multiCards.length}
+          onClose={closeMultiCards}
+          onCorrect={() => { evaluate('correct'); closeMultiCards(); }}
+          onTryAgain={() => { evaluate('try'); closeMultiCards(); }}
+        />
       )}
     </div>
   );

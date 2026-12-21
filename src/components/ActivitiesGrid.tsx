@@ -14,6 +14,9 @@ type Props = {
   onLaunchFeedPuppy: () => void;
   onLaunchBoardGame: () => void;
   onLaunchOddOneOut: () => void;
+  onLaunchFishing: () => void;
+  onLaunchDressUp: () => void;
+  onLaunchSundae: () => void;
 };
 
 type Activity = {
@@ -245,7 +248,51 @@ function OddOneOutIcon() {
   );
 }
 
-export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut }: Props) {
+function FishingIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M7 49c8-4 14 4 22 0s14-4 28 0v9H7z" fill="#38bdf8" />
+      <path d="M8 48c8-4 14 4 22 0s14-4 27 0" fill="none" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" />
+      <path d="M10 40Q10 10 43 9" fill="none" stroke="#a16207" strokeWidth="4" strokeLinecap="round" />
+      <path d="M43 9v20q0 7 6 7t5-5" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="39" cy="50" rx="9" ry="5" fill="#fb923c" />
+      <path d="m31 50-6-4v8z" fill="#f97316" />
+      <circle cx="43" cy="49" r="1.3" fill="#1e293b" />
+    </svg>
+  );
+}
+
+function DressUpIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M17 19Q10 10 17 7q7 3 8 10M47 19Q54 10 47 7q-7 3-8 10" fill="#facc15" stroke="#46324b" strokeWidth="2.5" />
+      <path d="M32 12C14 12 8 23 9 38q1 18 23 18t23-18C56 23 50 12 32 12z" fill="#2dd4bf" stroke="#46324b" strokeWidth="3" />
+      <path d="M26 30h12" stroke="#46324b" strokeWidth="3" />
+      {[20, 44].map((x) => (
+        <g key={x} transform={`translate(${x} 30)`}>
+          <path d="M0-12 3.4-4 12-3 5.5 3 7 11 0 7-7 11-5.5 3-12-3-3.4-4z" fill="#ec4899" stroke="#46324b" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M0-7 2-2.5 7-2 3 1.5 4 6 0 4-4 6-3 1.5-7-2-2-2.5z" fill="#fde047" />
+        </g>
+      ))}
+      <path d="M25 46q7 7 14 0" fill="none" stroke="#46324b" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SundaeIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-[78%] w-[78%]" aria-hidden="true">
+      <path d="M19 38h26L32 60z" fill="#eab676" stroke="#78350f" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="m23 43 14 10m-9-12 12 8m-14-2 9-6m-7 11 14-10" stroke="#b7793f" strokeWidth="1.5" />
+      <path d="M17 37c-2-10 5-18 15-18s17 8 15 18q-4 5-8 1-3 5-7 0-4 5-7 0-4 4-8-1z" fill="#f9a8d4" stroke="#374151" strokeWidth="2.5" />
+      <path d="M19 29q2-9 13-10 11 1 13 10-4 3-7 0-3 5-6 0-3 5-6 0-3 3-7 0z" fill="#7c4a35" />
+      <circle cx="32" cy="16" r="5" fill="#ef4444" stroke="#374151" strokeWidth="2" />
+      <path d="M32 11q1-5 6-6" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut, onLaunchFishing, onLaunchDressUp, onLaunchSundae }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -255,17 +302,20 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
   }, [onClose]);
 
   const ACTIVITIES: Activity[] = [
-    { name: 'Spinner', icon: <SpinnerIcon />, launch: onLaunchSpinner },
     { name: 'Memory', icon: <MemoryIcon />, launch: onLaunchMemory },
+    { name: 'Spinner', icon: <SpinnerIcon />, launch: onLaunchSpinner },
+    { name: 'Dice', icon: <DiceIcon />, launch: onLaunchDice },
     { name: 'Tic Tac Toe', icon: <TicTacToeIcon />, launch: onLaunchTicTacToe },
     { name: 'Connect 4', icon: <ConnectFourIcon />, launch: onLaunchConnectFour },
-    { name: 'Dice', icon: <DiceIcon />, launch: onLaunchDice },
     { name: 'Dots and Boxes', icon: <DotsAndBoxesIcon />, launch: onLaunchDots },
+    { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
+    { name: 'Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
     { name: 'Whack a Mole', icon: <WhackAMoleIcon />, launch: onLaunchWhackAMole },
     { name: 'Hidden Treasure', icon: <TreasureChestIcon />, launch: onLaunchHiddenTreasure },
     { name: 'Feed the Puppy', icon: <PuppyIcon />, launch: onLaunchFeedPuppy },
-    { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
-    { name: 'Spot the Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
+    { name: 'Fishing', icon: <FishingIcon />, launch: onLaunchFishing },
+    { name: 'Dress Up Studio', icon: <DressUpIcon />, launch: onLaunchDressUp },
+    { name: 'Ice Cream Sundae', icon: <SundaeIcon />, launch: onLaunchSundae },
   ];
 
   return (
@@ -283,8 +333,8 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
         </button>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        <div className="grid grid-cols-4 gap-3 max-w-4xl mx-auto">
+      <div className="flex-1 min-h-0 p-2 sm:p-4">
+        <div className="grid grid-cols-4 grid-rows-4 gap-2 h-full max-w-3xl mx-auto">
           {ACTIVITIES.map((activity) => {
             const playable = Boolean(activity.launch);
             return (
@@ -292,13 +342,13 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
                 key={activity.name}
                 onClick={activity.launch}
                 disabled={!playable}
-                className="group relative text-left bg-white rounded-2xl overflow-hidden shadow-lg ring-1 ring-gray-200 transition-all duration-200 disabled:cursor-default enabled:hover:shadow-xl enabled:hover:scale-[1.03] enabled:active:scale-[0.98]"
+                className="group relative flex min-h-0 flex-col text-left bg-white rounded-xl overflow-hidden shadow-lg ring-1 ring-gray-200 transition-all duration-200 disabled:cursor-default enabled:hover:shadow-xl enabled:hover:scale-[1.03] enabled:active:scale-[0.98]"
               >
-                <div className="relative flex items-center justify-center aspect-[4/3]">
-                  <div className="relative flex items-center justify-center w-full h-full">{activity.icon}</div>
+                <div className="relative flex min-h-0 flex-1 items-center justify-center w-full">
+                  <div className="relative flex items-center justify-center h-full max-w-full aspect-square">{activity.icon}</div>
                 </div>
-                <div className="px-1.5 pb-2 pt-0.5 text-center">
-                  <h3 className="text-sm font-bold text-gray-800 truncate leading-tight">{activity.name}</h3>
+                <div className="w-full px-1 pb-1 text-center">
+                  <h3 className="text-[10px] sm:text-sm font-bold text-gray-800 leading-tight">{activity.name}</h3>
                 </div>
               </button>
             );

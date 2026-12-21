@@ -6,8 +6,10 @@
   "scripts": {
     "build:counter-css": "tailwindcss -i src/components/counter/tailwind.input.css -o public/counter/tailwind.css --content public/counter/index.html --minify",
     "build:odd-one-out-css": "tailwindcss -i src/components/counter/tailwind.input.css -o public/spot-the-odd-one-out.css --content public/spot-the-odd-one-out.html --minify",
-    "dev": "npm run build:counter-css && npm run build:odd-one-out-css && vite",
-    "build": "npm run build:counter-css && npm run build:odd-one-out-css && vite build",
+    "build:fishing-css": "tailwindcss -i src/components/counter/tailwind.input.css -o public/fishing.css --content public/fishing.html --minify",
+    "build:dress-up-css": "tailwindcss -i src/components/counter/tailwind.input.css -o public/dress-up-studio.css --content public/dress-up-studio.html --minify",
+    "dev": "npm run build:counter-css && npm run build:odd-one-out-css && npm run build:fishing-css && npm run build:dress-up-css && vite",
+    "build": "npm run build:counter-css && npm run build:odd-one-out-css && npm run build:fishing-css && npm run build:dress-up-css && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"

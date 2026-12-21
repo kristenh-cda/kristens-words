@@ -370,7 +370,7 @@ export function MemoryGame({ mode, onClose }: Props) {
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="text-sm font-bold text-gray-700">
-                  Pick {pairsNeeded} words <span className="font-normal text-gray-400">({pickedWords.size}/{pairsNeeded} selected)</span>
+                  Pick {pairsNeeded} words <span className="font-normal text-gray-400">({pickedWords.size} selected)</span>
                 </h3>
                 <button
                   onClick={randomPick}

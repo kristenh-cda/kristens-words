@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Layers, Image as ImageIcon, Puzzle, Boxes } from 'lucide-react';
+import { ChevronDown, ChevronUp, Layers, Image as ImageIcon, Dices, Boxes } from 'lucide-react';
 import { categoryListFor, orderedSpeechCategories, earlySoundsCategories, type Mode, type SoundCategory, type Subcategory } from '@/data/words';
 import { isSelectableCategory } from '@/components/pickerGroups';
 
@@ -225,7 +225,7 @@ export function FilterBar({
 
       {soundsOpen && (
         <div className="max-w-5xl mx-auto px-4 py-2 space-y-2">
-          {/* Sound buttons | split | Mixed / Scenes / Activities stacked (right) */}
+          {/* Sound buttons and activities */}
           <div className="flex items-stretch gap-3 pt-1">
 <div className="flex-1 min-w-0 flex flex-col items-center gap-2">
   {(mode === 'language'
@@ -304,40 +304,32 @@ export function FilterBar({
 </div>
 
             <div className="shrink-0 flex items-center pl-3 border-l-2 border-gray-300">
-              <div className="flex flex-col items-center gap-1.5 px-6">
-              <button
-                onClick={onShowMixed}
-                aria-label="Mixed practice"
-                title="Mixed practice"
-                className="w-9 h-9 shrink-0 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
-              >
-                <Layers className="w-4 h-4" />
-              </button>
-              <button
-                onClick={onShowScenes}
-                aria-label="Picture scenes"
-                title="Picture scenes"
-                className="w-9 h-9 shrink-0 rounded-full bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
-              >
-                <ImageIcon className="w-4 h-4" />
-              </button>
+              <div className="flex items-center justify-center px-3 sm:px-6">
               <button
                 onClick={onShowActivities}
                 aria-label="Activities"
                 title="Activities"
-                className="w-9 h-9 shrink-0 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
+                className="w-16 h-16 shrink-0 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
               >
-                <Puzzle className="w-4 h-4" />
+                <Dices className="w-7 h-7" />
               </button>
               </div>
             </div>
           </div>
 
           {/* Subcategories | sub-subcategories, side by side on one row */}
-          {subcategoryRow || groupsRow ? (
+          {cat ? (
             <div className="flex flex-wrap items-center gap-3 mt-3 pt-2">
               {subcategoryRow}
               {groupsRow}
+              <div className="ml-auto flex items-center gap-1.5">
+                <button onClick={onShowMixed} aria-label="Mixed practice" title="Mixed practice" className="w-9 h-9 shrink-0 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center justify-center shadow-sm transition-all active:scale-95">
+                  <Layers className="w-4 h-4" />
+                </button>
+                <button onClick={onShowScenes} aria-label="Picture scenes" title="Picture scenes" className="w-9 h-9 shrink-0 rounded-full bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 flex items-center justify-center shadow-sm transition-all active:scale-95">
+                  <ImageIcon className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ) : null}
         </div>

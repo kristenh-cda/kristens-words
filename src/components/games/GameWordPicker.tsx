@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ImageOff, Minus, PlayCircle, Shuffle, X } from 'lucide-react';
+import { Check, ImageOff, Minus, PlayCircle, Shuffle, Undo2, X } from 'lucide-react';
 import { categories, findCategory, findSubcategory, languageCategories, type Mode, type SelectableSource, type SoundCategory } from '@/data/words';
 import { FlashcardImage } from '@/components/FlashcardImage';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { formatWordDisplay } from '@/lib/formatters';
 import { r2ImagePaths, rememberSuccess } from '@/lib/images';
+import { GameCards, pickRoundWords } from '@/components/games/GameCards';
 
 export type GameTarget = {
   key: string;
@@ -15,11 +16,24 @@ export type GameTarget = {
   groupId: string | null;
 };
 
+export function WordsPerTurn({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <label className="mb-3 flex shrink-0 items-center gap-3 text-sm font-semibold text-gray-700">
+      Words per turn
+      <select value={value} onChange={(event) => onChange(Number(event.target.value))} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5">
+        {Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+      </select>
+      <span className="font-normal text-gray-500">Select at least {value} different words.</span>
+    </label>
+  );
+}
+
 type Props = {
   mode: Mode;
   title: string;
   requiredCount?: number;
-  onSelect: (targets: GameTarget[]) => void;
+  onSelect: (targets: GameTarget[], wordsPerTurn: number) => void;
+  onPlayWithoutWords?: () => void;
   onClose: () => void;
 };
 
@@ -59,30 +73,31 @@ export function GameTargetImage({ target, className = '' }: { target: GameTarget
 
 export function GameWordCard({
   target,
+  targets,
+  wordsPerTurn = 1,
   onClose,
+  onCancel,
   onCorrect,
   onTryAgain,
 }: {
   target: GameTarget;
+  targets?: GameTarget[];
+  wordsPerTurn?: number;
   onClose: () => void;
+  onCancel?: () => void;
   onCorrect: () => void;
   onTryAgain: () => void;
 }) {
+  const [words] = useState(() => pickRoundWords(targets ?? [target], wordsPerTurn, target));
   return createPortal(
     <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/30">
       <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-        <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-gray-100">
+        <div className="relative h-full w-full max-w-6xl pt-10">
+          {onCancel && <button onClick={onCancel} aria-label="Undo move" title="Undo move" className="absolute left-2 top-1 z-10 flex h-9 items-center justify-center gap-1 rounded-full bg-white px-3 text-sm font-medium text-gray-600 shadow-md"><Undo2 className="h-5 w-5" /> Undo</button>}
           <button onClick={onClose} aria-label="Close word card" className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-600 shadow-md hover:bg-white">
             <X className="h-5 w-5" />
           </button>
-          <div className="flex aspect-square max-h-[48svh] items-center justify-center overflow-hidden bg-white p-4">
-            <GameTargetImage target={target} className="h-full w-full" />
-          </div>
-          <div className="shrink-0 px-6 py-3 text-center">
-            <h2 className="text-xl font-medium tracking-tight text-gray-800 sm:text-2xl">
-              {formatWordDisplay(target.word, target.category.id, target.subId)}
-            </h2>
-          </div>
+          <GameCards words={words} />
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-center gap-4 px-4 py-5">
@@ -98,10 +113,13 @@ export function GameWordCard({
   );
 }
 
-export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }: Props) {
+export function GameWordPicker({ mode, title, requiredCount, onSelect, onPlayWithoutWords, onClose }: Props) {
   const [step, setStep] = useState<'lists' | 'words'>('lists');
   const [pool, setPool] = useState<GameTarget[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
+  const maxSelection = requiredCount === undefined ? Infinity : requiredCount * wordsPerTurn;
+  const minSelection = Math.max(requiredCount ?? 1, wordsPerTurn);
 
   const selectedTargets = useMemo(
     () => pool.filter((target) => selected.has(target.key)),
@@ -127,7 +145,7 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
       }
     }
     setPool(targets);
-    setSelected(new Set());
+    setSelected(new Set(requiredCount === undefined ? targets.map((target) => target.key) : []));
     setStep('words');
   };
 
@@ -135,19 +153,18 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(key)) next.delete(key);
-      else if (requiredCount === undefined || next.size < requiredCount) next.add(key);
+      else if (next.size < maxSelection) next.add(key);
       return next;
     });
   };
 
   const randomPick = () => {
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    const count = requiredCount === undefined ? shuffled.length : requiredCount;
+    const count = requiredCount === undefined ? shuffled.length : maxSelection;
     setSelected(new Set(shuffled.slice(0, count).map((target) => target.key)));
   };
 
-  const canStart = selectedTargets.length > 0 &&
-    (requiredCount === undefined || selectedTargets.length === requiredCount);
+  const canStart = selectedTargets.length >= minSelection && selectedTargets.length <= maxSelection;
 
   if (step === 'lists') {
     return (
@@ -157,6 +174,7 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
         subheading="Choose the word lists to use in this game."
         onStart={setWordPool}
         onClose={onClose}
+        secondaryAction={onPlayWithoutWords ? { label: 'Play without target words', onClick: onPlayWithoutWords } : undefined}
       />
     );
   }
@@ -168,8 +186,8 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
           <div>
             <h2 className="font-bold text-gray-900">{title}</h2>
             <p className="text-sm text-gray-500">
-              {requiredCount === undefined ? 'Choose any number of words.' : `Choose exactly ${requiredCount} words.`}
-              {' '}({selectedTargets.length}{requiredCount ? `/${requiredCount}` : ''})
+              {requiredCount === undefined ? 'Choose words for the game.' : `Choose ${requiredCount} to ${maxSelection} words.`}
+              {' '}({selectedTargets.length} selected)
             </p>
           </div>
           <button onClick={onClose} aria-label="Close word picker" className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100">
@@ -178,19 +196,26 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col px-4 py-3 sm:px-6">
+          <WordsPerTurn value={wordsPerTurn} onChange={(count) => {
+              setWordsPerTurn(count);
+              if (requiredCount !== undefined) setSelected((current) => new Set([...current].slice(0, requiredCount * count)));
+            }} />
           <div className="mb-3 flex shrink-0 items-center justify-between">
             <button onClick={() => setStep('lists')} className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100">
               Back to lists
             </button>
-            <button onClick={randomPick} disabled={requiredCount !== undefined && pool.length < requiredCount} className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-40">
-              <Shuffle className="h-4 w-4" /> {requiredCount ? `Random ${requiredCount}` : 'Select all'}
+            <button onClick={requiredCount === undefined && selected.size === pool.length ? () => setSelected(new Set()) : randomPick} className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-40">
+              <Shuffle className="h-4 w-4" /> {requiredCount ? `Random ${Math.min(maxSelection, pool.length)}` : selected.size === pool.length && pool.length > 0 ? 'Unselect all' : 'Select all'}
             </button>
           </div>
+          {requiredCount !== undefined && selectedTargets.length >= minSelection && selectedTargets.length < maxSelection && (
+            <p className="mb-2 text-sm text-amber-700">Words will repeat across turns; each turn still uses different words.</p>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-8">
               {pool.map((target) => {
                 const active = selected.has(target.key);
-                const disabled = !active && requiredCount !== undefined && selected.size >= requiredCount;
+                const disabled = !active && selected.size >= maxSelection;
                 return (
                   <button
                     key={target.key}
@@ -214,10 +239,10 @@ export function GameWordPicker({ mode, title, requiredCount, onSelect, onClose }
         </div>
         <footer className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-5 py-3 sm:px-6">
           <span className="text-sm text-gray-500">
-            {requiredCount === undefined ? `${selectedTargets.length} selected` : `${selectedTargets.length} of ${requiredCount} selected`}
+            {`${selectedTargets.length} selected`}
           </span>
           <button
-            onClick={() => onSelect(selectedTargets)}
+            onClick={() => onSelect(selectedTargets, wordsPerTurn)}
             disabled={!canStart}
             className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
