@@ -158,7 +158,7 @@ export function FilterBar({
                 else onSubChange(s.id);
               }}
               aria-pressed={active}
-              className={`px-4 py-2 rounded-lg text-base font-semibold border transition-all duration-200 ${
+              className={`px-5 py-2.5 rounded-lg text-lg font-semibold border transition-all duration-200 ${
                 active
                   ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
                   : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50 hover:text-gray-700'
@@ -189,7 +189,7 @@ export function FilterBar({
                 if (multiMode) onMultiToggleGroup(sub.id, g.id);
                 else onGroupChange(g.id);
               }}
-              className={`px-4 py-2 rounded-lg text-base font-semibold border transition-all duration-200 ${
+              className={`px-5 py-2.5 rounded-lg text-lg font-semibold border transition-all duration-200 ${
                 active
                   ? 'bg-gray-700 text-white border-gray-700 shadow-sm'
                   : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100 hover:text-gray-700'
@@ -224,16 +224,16 @@ export function FilterBar({
       </button>
 
       {soundsOpen && (
-        <div className="max-w-5xl mx-auto px-4 py-2 space-y-2">
+        <div className="max-w-5xl mx-auto px-2 py-2 space-y-2 sm:px-4">
           {/* Sound buttons and activities */}
-          <div className="flex items-stretch gap-3 pt-1">
+          <div className="flex items-stretch gap-1 pt-1 sm:gap-3">
 <div className="flex-1 min-w-0 flex flex-col items-center gap-2">
   {(mode === 'language'
     ? [soundCategories.slice(0, 4), soundCategories.slice(4)]
     : [soundCategories.slice(0, 7), soundCategories.slice(7, 13)]
   ).map((row, rowIndex) =>
     row.length > 0 && (
-      <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-2">
+      <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
         {row.map((c) => {
           const active = multiMode && multiSelectionScope === 'category' ? isCategorySelected(c) : c.id === categoryId;
           const empty = c.disabled || c.subcategories.length === 0 || !isSelectableCategory(c.id);
@@ -244,7 +244,7 @@ export function FilterBar({
               disabled={empty}
               aria-pressed={active}
               title={empty ? 'Coming soon' : undefined}
-              className={`px-7 py-3.5 rounded-full text-[22px] font-bold tracking-wider border transition-all duration-200 ${
+              className={`px-3.5 py-2.5 sm:px-8 sm:py-4 rounded-full text-lg sm:text-2xl font-bold tracking-wider border transition-all duration-200 ${
                 active
                   ? `${c.accentSoft} ring-2 ${c.ring} shadow-sm`
                   : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
@@ -289,7 +289,7 @@ export function FilterBar({
             disabled={empty}
             aria-pressed={active}
             title={empty ? 'Coming soon' : undefined}
-            className={`px-7 py-3.5 rounded-full text-[21px] font-bold border transition-all duration-200 ${
+            className={`px-3.5 py-2.5 sm:px-8 sm:py-4 rounded-full text-lg sm:text-2xl font-bold border transition-all duration-200 ${
               active
                 ? `${c.accentSoft} ring-2 ${c.ring} shadow-sm`
                 : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
@@ -303,13 +303,13 @@ export function FilterBar({
   )}
 </div>
 
-            <div className="shrink-0 flex items-center pl-3 border-l-2 border-gray-300">
-              <div className="flex items-center justify-center px-3 sm:px-6">
+            <div className="shrink-0 flex items-center pl-1 sm:pl-3 border-l-2 border-gray-300">
+              <div className="flex items-center justify-center px-1 sm:px-6">
               <button
                 onClick={onShowActivities}
                 aria-label="Activities"
                 title="Activities"
-                className="w-16 h-16 shrink-0 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
+                className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex items-center justify-center shadow-sm transition-all active:scale-95"
               >
                 <Dices className="w-7 h-7" />
               </button>

@@ -9,7 +9,7 @@ type Props = {
 
 export function StatsBar({ correct, tries, onReset }: Props) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-1 sm:gap-3">
       <DataStats correct={correct} tries={tries} />
       <button
         onClick={onReset}

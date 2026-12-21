@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 type Props = {
@@ -293,6 +293,9 @@ function SundaeIcon() {
 }
 
 export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLaunchTicTacToe, onLaunchConnectFour, onLaunchDice, onLaunchDots, onLaunchWhackAMole, onLaunchHiddenTreasure, onLaunchFeedPuppy, onLaunchBoardGame, onLaunchOddOneOut, onLaunchFishing, onLaunchDressUp, onLaunchSundae }: Props) {
+  const gridSpaceRef = useRef<HTMLDivElement>(null);
+  const [gridLayout, setGridLayout] = useState({ columns: 5, tileSize: 44 });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -313,9 +316,29 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
     { name: 'Whack a Mole', icon: <WhackAMoleIcon />, launch: onLaunchWhackAMole },
     { name: 'Hidden Treasure', icon: <TreasureChestIcon />, launch: onLaunchHiddenTreasure },
     { name: 'Feed the Puppy', icon: <PuppyIcon />, launch: onLaunchFeedPuppy },
-    { name: 'Board Game', icon: <BoardGameIcon />, launch: onLaunchBoardGame },
-    { name: 'Odd One Out', icon: <OddOneOutIcon />, launch: onLaunchOddOneOut },
+    { name: 'Fishing', icon: <FishingIcon />, launch: onLaunchFishing },
+    { name: 'Dress Up Studio', icon: <DressUpIcon />, launch: onLaunchDressUp },
+    { name: 'Ice Cream Sundae', icon: <SundaeIcon />, launch: onLaunchSundae },
   ];
+
+  const activityCount = ACTIVITIES.length;
+  useEffect(() => {
+    const space = gridSpaceRef.current;
+    if (!space) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const gap = 8;
+      let best = { columns: 5, tileSize: 0 };
+      for (let columns = 1; columns <= 5; columns += 1) {
+        const rows = Math.ceil(activityCount / columns);
+        const tileSize = Math.min((width - gap * (columns - 1)) / columns, (height - gap * (rows - 1)) / rows);
+        if (tileSize >= best.tileSize) best = { columns, tileSize };
+      }
+      setGridLayout({ columns: best.columns, tileSize: Math.max(44, Math.floor(best.tileSize)) });
+    });
+    observer.observe(space);
+    return () => observer.disconnect();
+  }, [activityCount]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col">
@@ -332,26 +355,28 @@ export function ActivitiesGrid({ onClose, onLaunchSpinner, onLaunchMemory, onLau
         </button>
       </header>
 
-      <div className="flex-1 min-h-0 p-2 sm:p-4">
-        <div className="grid grid-cols-4 grid-rows-4 gap-2 h-full max-w-3xl mx-auto">
-          {ACTIVITIES.map((activity) => {
-            const playable = Boolean(activity.launch);
-            return (
-              <button
-                key={activity.name}
-                onClick={activity.launch}
-                disabled={!playable}
-                className="group relative flex min-h-0 flex-col text-left bg-white rounded-xl overflow-hidden shadow-lg ring-1 ring-gray-200 transition-all duration-200 disabled:cursor-default enabled:hover:shadow-xl enabled:hover:scale-[1.03] enabled:active:scale-[0.98]"
-              >
-                <div className="relative flex min-h-0 flex-1 items-center justify-center w-full">
-                  <div className="relative flex items-center justify-center h-full max-w-full aspect-square">{activity.icon}</div>
-                </div>
-                <div className="w-full px-1 pb-1 text-center">
-                  <h3 className="text-[10px] sm:text-sm font-bold text-gray-800 leading-tight">{activity.name}</h3>
-                </div>
-              </button>
-            );
-          })}
+      <div className="flex-1 min-h-0 p-4 sm:p-6">
+        <div ref={gridSpaceRef} className="flex h-full w-full overflow-auto">
+          <div className="m-auto grid shrink-0 gap-2" style={{ gridTemplateColumns: `repeat(${gridLayout.columns}, ${gridLayout.tileSize}px)` }}>
+            {ACTIVITIES.map((activity) => {
+              const playable = Boolean(activity.launch);
+              return (
+                <button
+                  key={activity.name}
+                  onClick={activity.launch}
+                  disabled={!playable}
+                  className="group relative flex aspect-square min-h-0 min-w-0 flex-col text-left bg-white rounded-xl overflow-hidden shadow-lg ring-1 ring-gray-200 transition-all duration-200 disabled:cursor-default enabled:hover:shadow-xl enabled:hover:scale-[1.03] enabled:active:scale-[0.98]"
+                >
+                  <div className="relative flex min-h-0 flex-1 items-center justify-center w-full">
+                    <div className="relative flex items-center justify-center h-full max-w-full aspect-square">{activity.icon}</div>
+                  </div>
+                  <div className="w-full px-1 pb-1 text-center">
+                    <h3 className="text-[10px] sm:text-sm font-bold text-gray-800 leading-tight">{activity.name}</h3>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
