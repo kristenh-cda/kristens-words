@@ -205,7 +205,7 @@ export function FilterBar({
 
   return (
     <div
-      className={`relative w-full transition-all duration-200 ${
+      className={`relative w-full shrink-0 transition-all duration-200 ${
         soundsOpen ? 'bg-white/60 backdrop-blur border-b border-gray-200' : ''
       }`}
     >

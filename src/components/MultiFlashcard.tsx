@@ -272,14 +272,14 @@ export function MultiFlashcard({
   // Regular (non-fullscreen) view: compact lobby.
   return (
     <div className="w-full">
-      <div className="flex flex-col items-center justify-center gap-4 py-8">
+      <div className="flex flex-col items-center justify-center gap-4 py-4">
         <div className="flex flex-wrap items-center justify-center gap-2">
           {/* Card counter stepper */}
           <CardCountStepper value={cardCount} min={1} max={10} onChange={onCardCountChange} />
 
           <button
             onClick={onShuffle ?? (() => {})}
-            className={`inline-flex items-center gap-2 px-4 h-10 rounded-full text-lg font-semibold transition-colors active:scale-95 border ${
+            className={`inline-flex items-center gap-2 px-5 h-12 rounded-full text-xl font-semibold transition-colors active:scale-95 border ${
               shuffled
                 ? 'bg-indigo-600 text-white border-indigo-700 shadow-md shadow-indigo-300 hover:bg-indigo-700'
                 : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
@@ -292,7 +292,7 @@ export function MultiFlashcard({
           {shuffled && onUnshuffle && (
             <button
               onClick={onUnshuffle}
-              className="w-10 h-10 rounded-full bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center transition-colors active:scale-95"
+              className="w-12 h-12 rounded-full bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center transition-colors active:scale-95"
               title="Un-shuffle the deck"
             >
               <Undo2 className="w-5 h-5" />
@@ -314,24 +314,24 @@ export function MultiFlashcard({
           )}
           {/* Sub-most category labels */}
           {subLabels.length > 0 && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+            <span className="px-3 py-1.5 rounded-full text-sm font-semibold bg-gray-100 text-gray-700 border border-gray-200">
               {subLabels.join(', ')}
             </span>
           )}
 
           {/* Card count text */}
-          <span className="px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-600 text-xs font-medium tabular-nums">
+          <span className="px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 text-sm font-medium tabular-nums">
             {total} cards
           </span>
 
           <SettingsIconButton onClick={onShowSettings} />
         </div>
 
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <DeckPreview slots={previewSlots} total={total} onConfirmSelection={onConfirmSelection} />
           <button
             onClick={onToggleFullscreen}
-            className="inline-flex items-center gap-3 px-10 py-4 rounded-full bg-[#4a5378] text-white text-2xl font-semibold hover:bg-[#3d4568] active:scale-95 transition-colors shadow-lg"
+            className="inline-flex items-center gap-3 px-6 sm:px-10 py-4 rounded-full bg-[#4a5378] text-white text-3xl font-semibold ring-2 ring-white shadow-xl shadow-slate-900/40 hover:bg-[#3d4568] active:scale-95 transition-colors"
           >
             <PlayCircle className="w-8 h-8" />
             Begin

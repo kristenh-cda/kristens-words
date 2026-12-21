@@ -46,9 +46,11 @@ export function SettingsIconButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Flashcard viewing settings"
       title="Flashcard viewing settings"
-      className="w-7 h-7 rounded-full bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 hover:text-gray-700 flex items-center justify-center shadow-sm transition-all active:scale-95"
+      className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition-all hover:text-gray-700 active:scale-95"
     >
-      <Settings className="w-3.5 h-3.5" />
+      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white shadow-sm group-hover:bg-gray-50">
+        <Settings className="w-3.5 h-3.5" />
+      </span>
     </button>
   );
 }

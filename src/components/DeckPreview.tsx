@@ -26,7 +26,7 @@ export function DeckPreview({ slots, total, onConfirmSelection }: Props) {
     return (
       <button
         onClick={() => setExpanded(true)}
-        className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-gray-700 border border-gray-200 text-lg font-semibold hover:bg-gray-50 active:scale-95 transition-colors shadow-sm"
+        className="inline-flex items-center gap-2 px-4 sm:px-6 py-3.5 rounded-full bg-white text-gray-700 border border-gray-200 text-xl font-semibold hover:bg-gray-50 active:scale-95 transition-colors shadow-sm"
         title="Preview the deck"
       >
         <LayoutGrid className="w-5 h-5" />
