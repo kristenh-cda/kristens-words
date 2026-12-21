@@ -237,7 +237,12 @@ export const categories: SoundCategory[] = [
     accent: 'from-cyan-500 to-cyan-600',
     accentSoft: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     ring: 'ring-cyan-300',
-    subcategories: [],
+    disabled: false,
+    subcategories: [
+      { id: 'f-initial', label: 'Initial', words: ['foot', 'fish', 'four', 'five', 'fan', 'fox', 'fin', 'fork', 'fence', 'food', 'fall', 'feet', 'first', 'phone', 'find', 'fire', 'family', 'forest', 'finger', 'feather'] },
+      { id: 'f-medial', label: 'Medial', words: ['goofy', 'muffin', 'coughing', 'laughing', 'different', 'coffee', 'before', 'after', 'traffic', 'trophy', 'office', 'surfer', 'gopher', 'waffle', 'lifeguard', 'headphones', 'breakfast', 'alphabet', 'elephant', 'campfire'] },
+      { id: 'f-final', label: 'Final', words: ['leaf', 'knife', 'giraffe', 'half', 'roof', 'shelf', 'wolf', 'surf', 'scarf', 'calf', 'elf', 'loaf', 'safe', 'golf', 'off', 'cough', 'laugh', 'stuff', 'chef', 'hoof'] },
+    ],
   },
   {
     id: 'v',
@@ -245,7 +250,12 @@ export const categories: SoundCategory[] = [
     accent: 'from-sky-500 to-sky-600',
     accentSoft: 'bg-sky-50 text-sky-700 border-sky-200',
     ring: 'ring-sky-300',
-    subcategories: [],
+    disabled: false,
+    subcategories: [
+      { id: 'v-initial', label: 'Initial', words: ['v', 'vanilla', 'vegetable', 'violin', 'vase', 'vet', 'van', 'volcano', 'vacuum', 'vest', 'voice', 'vampire', 'volleyball', 'vitamins', 'velcro', 'vowel', 'vulture', 'vine', 'vote', 'valentine'] },
+      { id: 'v-medial', label: 'Medial', words: ['shovel', 'fever', 'oval', 'seven', 'oven', 'beaver', 'heavy', 'wavy', 'gravy', 'clover', 'diver', 'driver', 'lava', 'travel', 'movie', 'over', 'river', 'never', 'invite', 'server'] },
+      { id: 'v-final', label: 'Final', words: ['love', 'five', 'wave', 'stove', 'drive', 'shave', 'dive', 'move', 'cave', 'hive', 'give', 'dove', 'carve', 'glove', 'leave', 'olive', 'sleeve', 'above', 'microwave'] },
+    ],
   },
   {
     id: 't',
@@ -392,9 +402,9 @@ export const languageCategories: SoundCategory[] = [
     accentSoft: 'bg-pink-50 text-pink-700 border-pink-200',
     ring: 'ring-pink-300',
     subcategories: [
-      { id: 'pronouns-he', label: 'he / his', words: ['he is eating', 'he is swimming', 'he is hugging a dog', 'he is having a birthday', 'he is playing guitar', 'he is playing in water', 'he is playing doctor', 'he is painting', 'he is skating', 'he is washing', 'he is building', 'he is playing soccer', 'he is writing', 'he is reading', 'he is playing', 'he is skateboarding', 'he is baking', 'he is making a sandcastle', 'he is wearing a lifejacket', 'he is making a snowman'] },
-      { id: 'pronouns-she', label: 'she / her', words: ['she is skating', 'she is playing guitar', 'she is having a birthday', 'she is dirty', 'she is playing doctor', 'she is washing', 'she is holding a dog', 'she is swimming', 'she is building', 'she is playing soccer', 'she is writing', 'she is reading', 'she is eating', 'she is playing', 'she is sitting', 'she is baking', 'she is painting', 'she is building a sandcastle', 'she is hugging', 'she is wearing a lifejacket'] },
-      { id: 'pronouns-they', label: 'they / their', words: ['they are building', 'they are celebrating', 'they are making music', 'they are playing outside', 'they are playing doctor', 'they are painting', 'they are skating', 'they are paddling', 'they are washing', 'they are smiling', 'they are swimming', 'they are writing', 'they are reading', 'they are eating', 'they are playing soccer', 'they are playing', 'they are skateboarding', 'they are baking', 'they are making a sandcastle', 'they are making a snowman'] },
+      { id: 'pronouns-he', label: 'he / his', words: ['he is eating', 'he is swimming', 'he is painting', 'he is skating', 'he is reading', 'he is playing', 'he is building', 'he is washing', 'he is writing', 'he is paddling', 'he is sledding', 'he is laughing', 'he is cooking', 'he is drinking', 'he is running', 'he is jumping', 'he is sleeping', 'he is skipping', 'he is clapping', 'he is singing'] },
+      { id: 'pronouns-she', label: 'she / her', words: ['she is eating', 'she is swimming', 'she is painting', 'she is skating', 'she is reading', 'she is playing', 'she is building', 'she is washing', 'she is writing', 'she is paddling', 'she is sledding', 'she is laughing', 'she is cooking', 'she is drinking', 'she is running', 'she is jumping', 'she is sleeping', 'she is skipping', 'she is clapping', 'she is singing'] },
+      { id: 'pronouns-they', label: 'they / their', words: ['they are eating', 'they are swimming', 'they are painting', 'they are skating', 'they are reading', 'they are playing', 'they are building', 'they are washing', 'they are writing', 'they are paddling', 'they are sledding', 'they are laughing', 'they are cooking', 'they are drinking', 'they are running', 'they are jumping', 'they are sleeping', 'they are skipping', 'they are clapping', 'they are singing'] },
     ],
   },
   {
@@ -412,15 +422,15 @@ export const languageCategories: SoundCategory[] = [
         label: 'Regular Past Tense',
         groups: [
           { id: 'verbs-regular-past-t', label: '/t/', words: ['cracked', 'jumped', 'kicked', 'helped', 'fixed', 'dropped', 'asked', 'attacked', 'picked', 'baked', 'licked', 'barked', 'clapped', 'cooked', 'escaped', 'locked', 'packed', 'shocked', 'peeked', 'skipped', 'snapped', 'zipped', 'walked'] },
-          { id: 'verbs-regular-past-d', label: '/d/', words: [] },
-          { id: 'verbs-regular-past-ed', label: '/ed/', words: [] },
+          { id: 'verbs-regular-past-d', label: '/d/', words: ['played', 'cleaned', 'opened', 'hugged', 'smiled', 'cried', 'snowed', 'spilled', 'climbed', 'called'] },
+          { id: 'verbs-regular-past-ed', label: '/ed/', words: ['painted', 'planted', 'pointed', 'skated', 'folded', 'melted', 'excited'] },
         ],
       },
             {
         id: 'verbs-irregular-past',
         label: 'Irregular Past Tense',
         groups: [
-          { id: 'verbs-irregular-past-early', label: 'Early (3-4yrs)', words: ['ate', 'said', 'did', 'saw', 'came', 'went', 'gave', 'took', 'fell', 'made', 'got', 'broke', 'put', 'cut', 'would'] },
+          { id: 'verbs-irregular-past-early', label: 'Early (3-4yrs)', words: ['ate', 'said', 'did', 'saw', 'came', 'went', 'gave', 'took', 'fell', 'made', 'got', 'broke', 'put', 'cut'] },
           { id: 'verbs-irregular-past-mid', label: 'Mid (4-6yrs)', words: ['rode', 'sang', 'heard', 'wrote', 'drew', 'swam', 'bought', 'drank', 'flew', 'built', 'found', 'began', 'sold', 'drove', 'knew', 'caught', 'became', 'taught', 'brought', 'bit', 'blew', 'forgot', 'lost', 'paid', 'told', 'spoke', 'rang', 'held', 'left', 'thought', 'threw', 'slept', 'woke', 'hid', 'fought', 'swung', 'dug', 'fed', 'met', 'stole'] },
           { id: 'verbs-irregular-past-later', label: 'Later (6-8+yrs)', words: ['bound', 'struck', 'tore', 'stood', 'misled', 'stung', 'understood', 'sank', 'shook', 'froze', 'bled', 'spun', 'shut', 'hurt'] },
         ],
