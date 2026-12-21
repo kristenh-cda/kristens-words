@@ -25,6 +25,8 @@ const SHELL_ASSETS = [
   '/branding/kristens-words-bakula.png',
   '/fonts/Bubble.woff',
   '/fonts/Jenthill.woff',
+  '/battleship.html',
+  '/battleship.css',
   '/counter/index.html',
   '/counter/icon.png',
   '/counter/service-worker.js',
