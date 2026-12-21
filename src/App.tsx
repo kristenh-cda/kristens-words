@@ -760,7 +760,7 @@ export default function App() {
 
   return (
     <div
-      className={`counter-host min-h-screen relative flex flex-col pt-[env(safe-area-inset-top)] ${
+      className={`counter-host h-[100dvh] min-h-0 overflow-y-auto relative flex flex-col pt-[env(safe-area-inset-top)] ${
         counterLayout.active && counterLayout.mode === 'split-left'
           ? 'counter-split-left'
           : counterLayout.active && counterLayout.mode === 'split-right'
@@ -778,7 +778,7 @@ export default function App() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-gray-100/0 via-gray-100/0 to-gray-100/0" />
       </div>
-      <header className="w-full bg-gradient-to-b from-white/100 via-white/80 to-white/60 backdrop-blur border-b border-gray-200">
+      <header className="w-full shrink-0 bg-gradient-to-b from-white/100 via-white/80 to-white/60 backdrop-blur border-b border-gray-200">
         <div className="mx-auto flex w-full max-w-[1920px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-2 sm:gap-4 sm:px-6 sm:py-3 lg:flex-nowrap lg:px-8 2xl:px-12">
           <div className="flex items-center gap-2">
             <img
@@ -844,7 +844,7 @@ export default function App() {
       )}
 
       {/* Lobby centered in the space between the header/filters and the bottom of the screen; min-h ensures it never overlaps the header/filter bar above */}
-      <main className="flex-1 min-h-0 flex items-center justify-center px-2 pb-4 sm:px-4 sm:pb-6">
+      <main className="flex-1 min-h-[min(14rem,40dvh)] flex items-center justify-center px-2 py-4 sm:px-4 sm:py-6">
         <div className="w-full max-w-5xl max-h-full overflow-y-auto">
           {isSceneCategory ? (
             <div className="max-w-md mx-auto bg-white rounded-2xl border border-gray-200 p-8 text-center">
