@@ -11,6 +11,7 @@ type Props = {
 };
 
 type FoodItem = { name: string; emoji: string };
+type FeedingSlot = { key: string; target: GameTarget | null };
 type Animal = 'dog' | 'cat' | 'bunny';
 type FoodCategory = 'fresh' | 'meat' | 'yummy' | 'mixed';
 
@@ -73,11 +74,13 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
   const [foodCategory, setFoodCategory] = useState<FoodCategory>('yummy');
   const [popOnFinish, setPopOnFinish] = useState(false);
   const [targets, setTargets] = useState<GameTarget[]>([]);
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [consumed, setConsumed] = useState<Set<string>>(new Set());
   const [fedCount, setFedCount] = useState(0);
-  const [dragging, setDragging] = useState<GameTarget | null>(null);
+  const [dragging, setDragging] = useState<FeedingSlot | null>(null);
   const [cardTarget, setCardTarget] = useState<GameTarget | null>(null);
+  const [pendingGrowth, setPendingGrowth] = useState(false);
   const [correct, setCorrect] = useState(0);
   const [tries, setTries] = useState(0);
   const [showData, setShowData] = useState(true);
@@ -87,10 +90,18 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
   const [confettiLaunches, setConfettiLaunches] = useState<{ x: number; y: number; dx: number; dy: number; fall: number; drift: number; delay: number; color: string }[]>([]);
   const [popOrigin, setPopOrigin] = useState<{ x: number; y: number; size: number } | null>(null);
   const characterRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{ target: GameTarget; pointerId: number } | null>(null);
+  const dragRef = useRef<{ target: FeedingSlot; pointerId: number } | null>(null);
   const dragElementRef = useRef<HTMLButtonElement | null>(null);
+  const growthTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (growthTimer.current !== null) window.clearTimeout(growthTimer.current);
+  }, []);
 
   const reset = () => {
+    if (growthTimer.current !== null) window.clearTimeout(growthTimer.current);
+    growthTimer.current = null;
+    setPendingGrowth(false);
     setTargets([]);
     setFoods([]);
     setConsumed(new Set());
@@ -188,7 +199,17 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
       if (event.clientX >= character.left - 24 && event.clientX <= character.right + 24 &&
         event.clientY >= character.top - 24 && event.clientY <= character.bottom + 24) {
         setConsumed((current) => new Set(current).add(target.key));
-        setCardTarget(target);
+        if (target.target) {
+          setCardTarget(target.target);
+        } else {
+          setPendingGrowth(true);
+          growthTimer.current = window.setTimeout(() => {
+            setFedCount((count) => Math.min(count + 1, 10));
+            if (consumed.size + 1 === 10) setCelebrating(true);
+            setPendingGrowth(false);
+            growthTimer.current = null;
+          }, 300);
+        }
       }
     };
     window.addEventListener('pointermove', onMove);
@@ -199,13 +220,18 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [dragging]);
+  }, [dragging, consumed]);
 
   const finishCard = () => {
-    if (!cardTarget) return;
+    if (!cardTarget || growthTimer.current !== null) return;
     setCardTarget(null);
-    setFedCount((count) => Math.min(count + 1, 10));
-    if (consumed.size === 10) setCelebrating(true);
+    setPendingGrowth(true);
+    growthTimer.current = window.setTimeout(() => {
+      setFedCount((count) => Math.min(count + 1, 10));
+      if (consumed.size === 10) setCelebrating(true);
+      setPendingGrowth(false);
+      growthTimer.current = null;
+    }, 300);
   };
 
   if (setupStep === 'character') {
@@ -281,8 +307,9 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
         mode={mode}
         title="Feed the Puppy"
         requiredCount={10}
-        onSelect={(selected) => {
+        onSelect={(selected, count) => {
           setTargets(selected);
+          setWordsPerTurn(count);
           setFoods(chooseFoods(foodCategory));
           setConsumed(new Set());
           setFedCount(0);
@@ -293,6 +320,17 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
           setSetupStep('game');
         }}
         onClose={() => setSetupStep('character')}
+        onPlayWithoutWords={() => {
+          setTargets([]);
+          setFoods(chooseFoods(foodCategory));
+          setConsumed(new Set());
+          setFedCount(0);
+          setCorrect(0);
+          setTries(0);
+          setCelebrating(false);
+          setPopping(false);
+          setSetupStep('game');
+        }}
       />
     );
   }
@@ -413,8 +451,8 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
         </section>
 
         <aside aria-label="Food to feed the puppy" className="relative z-20 grid max-h-[34vh] w-full shrink-0 grid-cols-5 gap-1 overflow-y-auto sm:h-full sm:max-h-full sm:w-[min(36vw,460px)] sm:grid-cols-2 sm:grid-rows-5 sm:place-content-center sm:gap-1">
-          {targets.map((target, index) => {
-            const food = foods[index];
+          {foods.map((food, index) => {
+            const target: FeedingSlot = { key: `food-${index}`, target: targets[index] ?? null };
             const eaten = consumed.has(target.key);
             return (
               <div key={target.key} className="relative aspect-square min-h-12 min-w-0 sm:h-[15vh] sm:max-h-[148px] sm:w-[15vh] sm:max-w-[148px] sm:aspect-auto">
@@ -424,10 +462,10 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
                       if (dragging?.key === target.key) dragElementRef.current = element;
                     }}
                     type="button"
-                    disabled={!!cardTarget || celebrating}
+                    disabled={!!cardTarget || pendingGrowth || celebrating}
                     aria-label={`Drag ${food.name} to puppy`}
                     onPointerDown={(event) => {
-                      if (cardTarget || celebrating) return;
+                      if (cardTarget || pendingGrowth || celebrating) return;
                       event.preventDefault();
                       dragRef.current = { target, pointerId: event.pointerId };
                       dragElementRef.current = event.currentTarget;
@@ -467,6 +505,8 @@ export function FeedThePuppyGame({ mode, onClose }: Props) {
       {cardTarget && (
         <GameWordCard
           target={cardTarget}
+          targets={targets}
+          wordsPerTurn={wordsPerTurn}
           onClose={finishCard}
           onCorrect={() => { setCorrect((value) => value + 1); finishCard(); }}
           onTryAgain={() => { setTries((value) => value + 1); finishCard(); }}

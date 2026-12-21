@@ -38,6 +38,8 @@ import { SpinnerGame } from '@/components/games/SpinnerGame';
 import { FeedThePuppyGame } from '@/components/games/FeedThePuppyGame';
 import { BoardGame } from '@/components/games/BoardGame';
 import { SpotTheOddOneOutGame } from '@/components/games/SpotTheOddOneOutGame';
+import { FishingGame } from '@/components/games/FishingGame';
+import { CreativeActivityGame } from '@/components/games/CreativeActivityGame';
 import {
   FlashcardSettingsOverlay,
   SettingsIconButton,
@@ -86,6 +88,9 @@ type MixedDeck = {
 
 export default function App() {
   const [mode, setMode] = useState<Mode>('Ready-Play-Speech');
+  useEffect(() => {
+    document.title = mode === 'language' ? 'Ready-Play-Language' : 'Ready-Play-Speech';
+  }, [mode]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [subId, setSubId] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -117,6 +122,8 @@ export default function App() {
   const [showFeedPuppy, setShowFeedPuppy] = useState(false);
   const [showBoardGame, setShowBoardGame] = useState(false);
   const [showOddOneOut, setShowOddOneOut] = useState(false);
+  const [showFishing, setShowFishing] = useState(false);
+  const [creativeGame, setCreativeGame] = useState<'dress-up' | 'sundae' | null>(null);
   const [activeScene, setActiveScene] = useState<string | null>(null);
   const [sceneGridMode, setSceneGridMode] = useState<'scenes' | 'hide' | 'custom'>('scenes');
   const [hidePlayers, setHidePlayers] = useState<[Player, Player] | null>(null);
@@ -781,12 +788,9 @@ export default function App() {
               draggable={false}
             />
             <h1 className="min-w-0">
-              <img
-                src="/branding/kristens-words-bakula.png"
-                alt="Kristen's Words"
-                className="block h-auto w-[180px] max-w-full sm:w-[240px]"
-                draggable={false}
-              />
+              <span className="app-title-script block text-2xl sm:text-3xl leading-none text-slate-800">
+                Ready<span className="font-sans text-lg sm:text-2xl">-</span>Play<span className="font-sans text-lg sm:text-2xl">-</span>{mode === 'language' ? 'Language' : 'Speech'}
+              </span>
             </h1>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-4">
@@ -1084,6 +1088,12 @@ export default function App() {
             setShowActivities(false);
             setShowOddOneOut(true);
           }}
+          onLaunchFishing={() => {
+            setShowActivities(false);
+            setShowFishing(true);
+          }}
+          onLaunchDressUp={() => { setShowActivities(false); setCreativeGame('dress-up'); }}
+          onLaunchSundae={() => { setShowActivities(false); setCreativeGame('sundae'); }}
         />
       )}
 
@@ -1108,6 +1118,8 @@ export default function App() {
       {showBoardGame && <BoardGame mode={mode} onClose={() => setShowBoardGame(false)} />}
 
       {showOddOneOut && <SpotTheOddOneOutGame mode={mode} onClose={() => setShowOddOneOut(false)} />}
+      {showFishing && <FishingGame mode={mode} onClose={() => setShowFishing(false)} />}
+      {creativeGame && <CreativeActivityGame mode={mode} game={creativeGame} onClose={() => setCreativeGame(null)} />}
     </div>
   );
 }

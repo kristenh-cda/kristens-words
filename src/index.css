@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Ms Madi';
+  src: url('/fonts/MsMadi-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.app-title-script {
+  font-family: 'Ms Madi', cursive;
+}
+
 button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

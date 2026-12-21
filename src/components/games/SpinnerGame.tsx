@@ -2,14 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import {
   X,
   Check,
-  Minus,
   ArrowLeft,
-  ArrowRight,
   RotateCcw,
   Eye,
   EyeOff,
   Shuffle as ShuffleIcon,
-  ImageOff,
   Disc3,
   PlayCircle,
   ListChecks,
@@ -27,6 +24,7 @@ import { DataPillWidget } from '@/components/DataPillWidget';
 import { r2ImagePaths, rememberSuccess } from '@/lib/images';
 import { FlashcardImage } from '@/components/FlashcardImage';
 import { formatWordDisplay } from '@/lib/formatters';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 
 /** A pie slice with a slash through it — "hide this slice". */
 function PieSliceOff({ className }: { className?: string }) {
@@ -75,9 +73,7 @@ const SLICE_COLORS = [
   '#facc15',
 ];
 
-const RANDOM_MIN = 1;
-const RANDOM_MAX = 20;
-const RANDOM_DEFAULT = 5;
+const MAX_WHEEL_WORDS = 20;
 
 function polar(cx: number, cy: number, r: number, angleDeg: number): [number, number] {
   const a = (angleDeg * Math.PI) / 180;
@@ -92,57 +88,6 @@ function slicePath(cx: number, cy: number, r: number, start: number, end: number
   const [x2, y2] = polar(cx, cy, r, end);
   const large = end - start > 180 ? 1 : 0;
   return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
-}
-
-/** Image with the standard R2 fallback chain (svg -> png -> jpg -> placeholder). */
-function TargetImage({ target, className }: { target: Target; className?: string }) {
-  const sub = useMemo(
-    () => findSubcategory(target.category, target.subId),
-    [target],
-  );
-  const plan = useMemo(
-    () => r2ImagePaths(target.word, target.category, sub, target.groupId),
-    [target, sub],
-  );
-  const [stage, setStage] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const attempt = plan.attempts[Math.min(stage, plan.attempts.length - 1)];
-  const noImage = !attempt || attempt.stage === 'placeholder' || attempt.stage === 'icon' || failed;
-
-  if (noImage) {
-    return (
-      <div className={`flex items-center justify-center text-gray-300 ${className ?? ''}`}>
-        <ImageOff className="w-10 h-10" aria-hidden="true" />
-      </div>
-    );
-  }
-
-  return (
-    <img
-      key={attempt.url}
-      src={attempt.url ?? undefined}
-      alt={target.word}
-      loading="lazy"
-      decoding="async"
-      onLoad={() => {
-        setReady(true);
-        if (attempt.stage !== 'placeholder' && attempt.stage !== 'icon') {
-          rememberSuccess(plan.sound, plan.position, attempt.stage, plan.wordKey);
-        }
-      }}
-      onError={() => {
-        setReady(false);
-        setStage((prev) => {
-          const next = Math.min(prev + 1, plan.attempts.length - 1);
-          if (next === prev) setFailed(true);
-          return next;
-        });
-      }}
-      className={`${className ?? ''} object-contain transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
-    />
-  );
 }
 
 /** Slice image rendered inside the SVG wheel, with the standard R2 fallback chain. */
@@ -222,8 +167,13 @@ export function SpinnerGame({ mode, onClose }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [chosen, setChosen] = useState<SelectableSource[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [randomCount, setRandomCount] = useState(RANDOM_DEFAULT);
+  const [wheelCountInput, setWheelCountInput] = useState('5');
+  const parsedWheelCount = Number(wheelCountInput);
+  const validWheelCount = wheelCountInput !== '' && Number.isInteger(parsedWheelCount) && parsedWheelCount >= 1 && parsedWheelCount <= MAX_WHEEL_WORDS;
+  const wheelCount = validWheelCount ? parsedWheelCount : 1;
   const [targets, setTargets] = useState<Target[]>([]);
+  const [wheelTargets, setWheelTargets] = useState<Target[]>([]);
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
 
   // Game state
   const [rotation, setRotation] = useState(0);
@@ -238,7 +188,7 @@ export function SpinnerGame({ mode, onClose }: Props) {
   const rotRef = useRef(0);
   const timerRef = useRef<number | null>(null);
 
-  const activeSlices = useMemo(() => targets.filter((t) => !hidden.has(t.key)), [targets, hidden]);
+  const activeSlices = useMemo(() => wheelTargets.filter((t) => !hidden.has(t.key)), [wheelTargets, hidden]);
 
   const beginGame = () => {
     const seen = new Set<string>();
@@ -261,6 +211,7 @@ export function SpinnerGame({ mode, onClose }: Props) {
       }
     }
     setTargets(out);
+    setWheelTargets([...out].sort(() => Math.random() - 0.5).slice(0, wheelCount));
     setHidden(new Set());
     setCurrent(null);
     setModal(false);
@@ -326,6 +277,7 @@ export function SpinnerGame({ mode, onClose }: Props) {
     setChosen([]);
     setPicked(new Set());
     setTargets([]);
+    setWheelTargets([]);
     setHidden(new Set());
     setCurrent(null);
     setModal(false);
@@ -377,11 +329,12 @@ export function SpinnerGame({ mode, onClose }: Props) {
       }
     }
     const pickedCount = chosenTargets.filter((t) => picked.has(t.key)).length;
+    const maxSelection = wheelCount * wordsPerTurn;
+    const minSelection = Math.max(wheelCount, wordsPerTurn);
 
     const randomPick = () => {
       const shuffled = [...chosenTargets].sort(() => Math.random() - 0.5);
-      const capped = Math.max(RANDOM_MIN, Math.min(RANDOM_MAX, randomCount));
-      setPicked(new Set(shuffled.slice(0, Math.min(capped, chosenTargets.length)).map((t) => t.key)));
+      setPicked(new Set(shuffled.slice(0, maxSelection).map((t) => t.key)));
     };
 
     return (
@@ -404,16 +357,42 @@ export function SpinnerGame({ mode, onClose }: Props) {
 
           {/* Word selection grid */}
           <div className="flex-1 overflow-y-auto px-6 py-4">
+            <label className="mb-3 flex items-center gap-3 text-sm font-semibold text-gray-700">
+              Words on wheel
+              <input
+                type="number" min={1} max={MAX_WHEEL_WORDS} step={1} value={wheelCountInput}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const count = Number(value);
+                  setWheelCountInput(value);
+                  if (value !== '' && Number.isInteger(count) && count >= 1 && count <= MAX_WHEEL_WORDS) {
+                    setPicked((current) => new Set([...current].slice(0, count * wordsPerTurn)));
+                  }
+                }}
+                aria-invalid={!validWheelCount}
+                className="w-20 rounded-lg border border-gray-300 px-3 py-1.5"
+              />
+              <span className="font-normal text-gray-500">Maximum {MAX_WHEEL_WORDS} to keep the wheel readable.</span>
+            </label>
+            <WordsPerTurn value={wordsPerTurn} onChange={(count) => {
+              setWordsPerTurn(count);
+              if (validWheelCount) setPicked((current) => new Set([...current].slice(0, wheelCount * count)));
+            }} />
+            {!validWheelCount && <p className="mb-2 text-sm text-red-700">Enter a whole number from 1 to {MAX_WHEEL_WORDS}.</p>}
+            {pickedCount >= minSelection && pickedCount < maxSelection && (
+              <p className="mb-2 text-sm text-amber-700">Words will repeat across turns; each turn still uses different words.</p>
+            )}
             <div className="flex items-center justify-between gap-2 mb-3">
               <h3 className="text-sm font-bold text-gray-700">
-                Pick words <span className="font-normal text-gray-400">({pickedCount} selected)</span>
+                Pick {minSelection} to {maxSelection} words <span className="font-normal text-gray-400">({pickedCount} selected)</span>
               </h3>
               <button
                 onClick={randomPick}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100 transition-colors"
+                disabled={!validWheelCount}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100 transition-colors disabled:opacity-40"
               >
                 <ShuffleIcon className="w-3.5 h-3.5" />
-                Random
+                Select max
               </button>
             </div>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
@@ -426,7 +405,7 @@ export function SpinnerGame({ mode, onClose }: Props) {
                       setPicked((prev) => {
                         const next = new Set(prev);
                         if (next.has(t.key)) next.delete(t.key);
-                        else next.add(t.key);
+                        else if (next.size < maxSelection) next.add(t.key);
                         return next;
                       })
                     }
@@ -462,11 +441,11 @@ export function SpinnerGame({ mode, onClose }: Props) {
               <span className="text-sm text-gray-500">
                 {pickedCount === 0
                   ? 'Tap cards to add them to the wheel'
-                  : `${pickedCount} target${pickedCount > 1 ? 's' : ''} on the wheel`}
+                  : `${pickedCount} target${pickedCount > 1 ? 's' : ''} selected`}
               </span>
               <button
                 onClick={beginGame}
-                disabled={pickedCount === 0}
+                disabled={!validWheelCount || pickedCount < minSelection}
                 className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <PlayCircle className="w-4 h-4" />
@@ -591,45 +570,8 @@ export function SpinnerGame({ mode, onClose }: Props) {
 
       {/* Card evaluation overlay: close button lives on the card itself */}
       {modal && current && (
-        <div className="fixed inset-0 z-[60] bg-gray-900/30 flex flex-col">
-          <div className="flex-1 min-h-0 flex items-center justify-center p-4">
-            <div className="relative bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col max-w-md w-full ring-1 ring-gray-100">
-              <button
-                onClick={closeCard}
-                className="absolute top-2 right-2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-600 border border-gray-200 flex items-center justify-center shadow-md transition-colors active:scale-95"
-                title="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <div className="aspect-square max-h-[48svh] flex items-center justify-center bg-white overflow-hidden">
-                <div className="w-full h-full flex items-center justify-center p-4">
-                  <TargetImage target={current} className="max-w-full max-h-full object-contain" />
-                </div>
-              </div>
-              <div className="shrink-0 text-center px-6 py-3">
-                <h2 className="font-medium text-gray-800 tracking-tight text-xl sm:text-2xl">
-                  {formatWordDisplay(current.word, current.category.id, current.subId)}
-                </h2>
-              </div>
-            </div>
-          </div>
-          <div className="shrink-0 px-4 py-5 flex items-center justify-center gap-4">
-            <button
-              onClick={() => mark('correct')}
-              className="w-14 h-14 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg"
-              title="Correct"
-            >
-              <Check className="w-7 h-7" />
-            </button>
-            <button
-              onClick={() => mark('try')}
-              className="w-14 h-14 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg"
-              title="Try again"
-            >
-              <Minus className="w-7 h-7" />
-            </button>
-          </div>
-        </div>
+        <GameWordCard target={current} targets={targets} wordsPerTurn={wordsPerTurn}
+          onClose={closeCard} onCorrect={() => mark('correct')} onTryAgain={() => mark('try')} />
       )}
     </div>
   );

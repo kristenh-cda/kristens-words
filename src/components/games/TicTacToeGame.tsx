@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { X, Check, Sparkles, Dices, Trophy, ChevronLeft, Minus, Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react';
+import { X, Check, Sparkles, Dices, Trophy, ChevronLeft, Minus, Eye, EyeOff, ArrowLeft, ArrowRight, Undo2 } from 'lucide-react';
 import {
   allSelectableSources,
   sourceKey,
@@ -17,6 +17,7 @@ import { r2ImagePaths, applyRememberedStage } from '@/lib/images';
 import { FlashcardImage } from '@/components/FlashcardImage';
 import { DataPillWidget } from '@/components/DataPillWidget';
 import { formatWordDisplay } from '@/lib/formatters';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 
 type Props = {
   mode: Mode;
@@ -65,6 +66,7 @@ export function TicTacToeGame({ mode, onClose }: Props) {
   // Wizard state
   const [selectedSourceKeys, setSelectedSourceKeys] = useState<Set<string>>(new Set());
   const [pickedWords, setPickedWords] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
 
   // Game state
   const [cells, setCells] = useState<Cell[]>([]);
@@ -88,7 +90,7 @@ export function TicTacToeGame({ mode, onClose }: Props) {
     const out: { word: string; source: SelectableSource }[] = [];
     for (const s of chosenSources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -119,14 +121,14 @@ export function TicTacToeGame({ mode, onClose }: Props) {
     setPickedWords((prev) => {
       const next = new Set(prev);
       if (next.has(word)) next.delete(word);
-      else if (next.size < WORDS_NEEDED) next.add(word);
+      else if (next.size < WORDS_NEEDED * wordsPerTurn) next.add(word);
       return next;
     });
   };
 
   const randomPick = () => {
     const shuffled = [...poolWords].sort(() => Math.random() - 0.5);
-    const picks = shuffled.slice(0, WORDS_NEEDED).map((p) => p.word);
+    const picks = shuffled.slice(0, WORDS_NEEDED * wordsPerTurn).map((p) => p.word);
     setPickedWords(new Set(picks));
   };
 
@@ -287,9 +289,16 @@ export function TicTacToeGame({ mode, onClose }: Props) {
           {/* Step 2: Word selection with preview */}
           {step === 2 && (
             <div className="flex-1 overflow-y-auto px-6 py-4">
+              <WordsPerTurn value={wordsPerTurn} onChange={(count) => {
+                setWordsPerTurn(count);
+                setPickedWords((current) => new Set([...current].slice(0, WORDS_NEEDED * count)));
+              }} />
+              {pickedWords.size >= Math.max(WORDS_NEEDED, wordsPerTurn) && pickedWords.size < WORDS_NEEDED * wordsPerTurn && (
+                <p className="mb-2 text-sm text-amber-700">Words will repeat across turns; each turn still uses different words.</p>
+              )}
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="text-sm font-bold text-gray-700">
-                  Pick 9 words <span className="font-normal text-gray-400">({pickedWords.size}/9 selected)</span>
+                  Pick 9 to {WORDS_NEEDED * wordsPerTurn} words <span className="font-normal text-gray-400">({pickedWords.size} selected)</span>
                 </h3>
                 <button
                   onClick={randomPick}
@@ -356,7 +365,7 @@ export function TicTacToeGame({ mode, onClose }: Props) {
               {step === 2 && (
                 <button
                   onClick={startGame}
-                  disabled={pickedWords.size !== WORDS_NEEDED}
+                  disabled={pickedWords.size < Math.max(WORDS_NEEDED, wordsPerTurn)}
                   className="px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Begin
@@ -472,7 +481,7 @@ export function TicTacToeGame({ mode, onClose }: Props) {
           })}
 
           {/* In-grid focused target: enlarged card over the selected cell */}
-          {focusCell && focusCell.word && focusStyle && (
+          {focusCell && focusCell.word && focusStyle && wordsPerTurn === 1 && (
             <div
               className="absolute z-30 flex flex-col bg-white rounded-2xl shadow-2xl ring-4 ring-white overflow-hidden"
               style={focusStyle}
@@ -480,10 +489,11 @@ export function TicTacToeGame({ mode, onClose }: Props) {
               {/* Top-left: undo — cancels the selection without a move or turn change */}
               <button
                 onClick={cancelFocus}
-                className="absolute top-1.5 left-1.5 z-10 w-7 h-7 rounded-full bg-white/90 hover:bg-white text-gray-600 border border-gray-200 flex items-center justify-center shadow transition-colors active:scale-95"
-                title="Back — cancel selection"
+                className="absolute top-1.5 left-1.5 z-10 h-7 rounded-full bg-white/90 hover:bg-white px-2 text-gray-600 border border-gray-200 flex items-center justify-center gap-1 text-xs font-medium shadow transition-colors active:scale-95"
+                title="Undo move"
+                aria-label="Undo move"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <Undo2 className="w-4 h-4" /> Undo
               </button>
               {/* Top-right: dismiss — completes the move without recording */}
               <button
@@ -529,6 +539,17 @@ export function TicTacToeGame({ mode, onClose }: Props) {
       </div>
 
       {/* Floating dockable data pill (buttons live on the flashcard) */}
+      {focusCell?.word && focusCell.source && wordsPerTurn > 1 && (
+        <GameWordCard
+          target={{ key: focusCell.word.toLowerCase(), word: focusCell.word, category: categoryForSource(focusCell.source), subId: focusCell.source.subId, groupId: focusCell.source.groupId }}
+          targets={poolWords.filter((item) => pickedWords.has(item.word)).map(({ word, source }) => ({ key: word.toLowerCase(), word, category: categoryForSource(source), subId: source.subId, groupId: source.groupId }))}
+          wordsPerTurn={wordsPerTurn}
+          onCancel={cancelFocus}
+          onClose={() => resolveFocus('dismiss')}
+          onCorrect={() => resolveFocus('correct')}
+          onTryAgain={() => resolveFocus('try')}
+        />
+      )}
       <DataPillWidget
         correct={correctCount}
         tries={tryCount}

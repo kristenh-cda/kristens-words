@@ -59,6 +59,8 @@ function nextTileForColor(position: number, colorIndex: number): number {
 
 export function BoardGame({ mode, onClose }: Props) {
   const [targets, setTargets] = useState<GameTarget[]>([]);
+  const [started, setStarted] = useState(false);
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
   const [players, setPlayers] = useState<Player[]>(INITIAL_PLAYERS);
   const [playerSetup, setPlayerSetup] = useState(true);
   const [firstPlayer, setFirstPlayer] = useState(0);
@@ -89,6 +91,7 @@ export function BoardGame({ mode, onClose }: Props) {
       rollInterval.current = null;
     }
     setTargets([]);
+    setStarted(false);
     setPlayers(INITIAL_PLAYERS);
     setPlayerSetup(true);
     setFirstPlayer(0);
@@ -134,7 +137,14 @@ export function BoardGame({ mode, onClose }: Props) {
       setPhase('over');
       return;
     }
-    setCardTarget(targets[(tileIndex - 1) % targets.length]);
+    if (targets.length) {
+      setCardTarget(targets[(tileIndex - 1) % targets.length]);
+    } else {
+      setCurrentPlayer((index) => (index + 1) % players.length);
+      setRolledColor(null);
+      setTargetTile(null);
+      setPhase('roll');
+    }
   };
 
   useEffect(() => {
@@ -173,13 +183,15 @@ export function BoardGame({ mode, onClose }: Props) {
     setPhase('roll');
   };
 
-  if (targets.length === 0) {
+  if (!started) {
     return (
       <GameWordPicker
         mode={mode}
         title="Color Path Board Game"
-        onSelect={(selected) => {
+        onSelect={(selected, count) => {
           setTargets(selected);
+          setStarted(true);
+          setWordsPerTurn(count);
           setPlayers(INITIAL_PLAYERS);
           setPlayerSetup(true);
           setFirstPlayer(0);
@@ -190,6 +202,7 @@ export function BoardGame({ mode, onClose }: Props) {
           setTries(0);
         }}
         onClose={onClose}
+        onPlayWithoutWords={() => { setTargets([]); setStarted(true); }}
       />
     );
   }
@@ -248,7 +261,7 @@ export function BoardGame({ mode, onClose }: Props) {
             ))}
           </div>
           <footer className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-5 py-4 sm:px-6">
-            <button onClick={() => { setTargets([]); setPlayerSetup(true); }} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Back</button>
+            <button onClick={() => { setTargets([]); setStarted(false); setPlayerSetup(true); }} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Back</button>
             <button
               onClick={() => { setCurrentPlayer(firstPlayer); setPlayerSetup(false); setPhase('roll'); }}
               className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-800"
@@ -372,6 +385,8 @@ export function BoardGame({ mode, onClose }: Props) {
       {cardTarget && (
         <GameWordCard
           target={cardTarget}
+          targets={targets}
+          wordsPerTurn={wordsPerTurn}
           onClose={dismissCard}
           onCorrect={() => { setCorrect((value) => value + 1); dismissCard(); }}
           onTryAgain={() => { setTries((value) => value + 1); dismissCard(); }}

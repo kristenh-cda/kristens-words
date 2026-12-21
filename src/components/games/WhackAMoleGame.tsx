@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Check, Minus, Pause, Play, RotateCcw, Trophy, ChevronLeft, Gavel } from 'lucide-react';
+import { X, Check, Pause, Play, RotateCcw, Trophy, ChevronLeft, Gavel } from 'lucide-react';
 import {
   allSelectableSources,
   sourceKey,
@@ -13,6 +13,7 @@ import {
 } from '@/data/words';
 import { r2ImagePaths, applyRememberedStage } from '@/lib/images';
 import { FlashcardImage } from '@/components/FlashcardImage';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 import { formatWordDisplay } from '@/lib/formatters';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { DataPillWidget } from '@/components/DataPillWidget';
@@ -63,6 +64,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
   // Target deck state
   const [selectedSourceKeys, setSelectedSourceKeys] = useState<Set<string>>(new Set());
   const [pickedWords, setPickedWords] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
 
   // Game state
   const [targets, setTargets] = useState<MoleTarget[]>([]);
@@ -84,7 +86,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
     const out: MoleTarget[] = [];
     for (const s of chosenSources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -153,7 +155,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
     const out: MoleTarget[] = [];
     for (const s of sources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key) && words.includes(w)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -313,6 +315,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
           {/* Step 3: target selection */}
           {step === 3 && (
             <div className="flex-1 min-h-0 flex flex-col px-6 py-4">
+              <WordsPerTurn value={wordsPerTurn} onChange={setWordsPerTurn} />
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
                 <h3 className="text-sm font-bold text-gray-700">
                   Pick target words <span className="font-normal text-gray-400">({pickedWords.size} selected)</span>
@@ -329,7 +332,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
                     onClick={clearWords}
                     className="px-2.5 py-1.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-200 text-xs font-semibold hover:bg-gray-100 transition-colors"
                   >
-                    Clear
+                    Unselect all
                   </button>
                 </div>
               </div>
@@ -404,7 +407,7 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
               ) : (
                 <button
                   onClick={beginGame}
-                  disabled={pickedWords.size === 0}
+                  disabled={pickedWords.size < wordsPerTurn}
                   className="px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Begin
@@ -510,43 +513,14 @@ export function WhackAMoleGame({ mode, onClose }: Props) {
 
       {/* Flashcard evaluation modal */}
       {tapped && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden relative">
-            <button
-              onClick={closeCard}
-              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-gray-900/70 hover:bg-gray-900/90 text-white flex items-center justify-center backdrop-blur shadow transition-colors"
-              title="Close card"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="flex-1 min-h-0 aspect-square max-h-[60vh]">
-              <FlashcardImage
-                word={tapped.word}
-                category={categoryForSource(tapped.source)}
-                subId={tapped.source.subId}
-                groupId={tapped.source.groupId}
-              />
-            </div>
-
-            <div className="shrink-0 flex items-center justify-center gap-3 px-4 py-4 border-t border-gray-100 bg-gray-50">
-              <button
-                onClick={scoreCorrect}
-                className="w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Correct — retracts the mole and resumes"
-              >
-                <Check className="w-6 h-6" />
-              </button>
-              <button
-                onClick={scoreTry}
-                className="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-95 text-white flex items-center justify-center shadow transition-all"
-                title="Try again — keeps the card open"
-              >
-                <Minus className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <GameWordCard
+          target={{ key: tapped.word.toLowerCase(), word: tapped.word, category: categoryForSource(tapped.source), subId: tapped.source.subId, groupId: tapped.source.groupId }}
+          targets={targets.map(({ word, source }) => ({ key: word.toLowerCase(), word, category: categoryForSource(source), subId: source.subId, groupId: source.groupId }))}
+          wordsPerTurn={wordsPerTurn}
+          onClose={closeCard}
+          onCorrect={scoreCorrect}
+          onTryAgain={scoreTry}
+        />
       )}
     </div>
   );

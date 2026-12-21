@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X, Check, Minus, Trophy, RotateCcw, Grid3X3, ArrowLeft } from 'lucide-react';
 import { findCategory, categories, languageCategories, type Mode, type SelectableSource, type SoundCategory } from '@/data/words';
 import { FlashcardImage } from '@/components/FlashcardImage';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { formatWordDisplay } from '@/lib/formatters';
 import { DataPillWidget } from '@/components/DataPillWidget';
@@ -66,6 +67,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
   const [boxCount, setBoxCount] = useState(3);
   const [pool, setPool] = useState<Target[]>([]);
   const [pickedWords, setPickedWords] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
   const [players, setPlayers] = useState<[PlayerConfig, PlayerConfig]>(() => {
     const [c1, c2] = randomDistinctColors();
     return [
@@ -107,7 +109,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
     const out: Target[] = [];
     for (const s of sources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -345,6 +347,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
           {/* Step 3: target selection */}
           {step === 3 && (
             <div className="flex-1 min-h-0 flex flex-col px-6 py-4">
+              <WordsPerTurn value={wordsPerTurn} onChange={setWordsPerTurn} />
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
                 <h3 className="text-sm font-bold text-gray-700">
                   Pick target words{' '}
@@ -362,7 +365,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
                     onClick={clearWords}
                     className="px-2.5 py-1.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-200 text-xs font-semibold hover:bg-gray-100 transition-colors"
                   >
-                    Clear
+                    Unselect all
                   </button>
                 </div>
               </div>
@@ -479,7 +482,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
                   )}
                   <button
                     onClick={() => setStep((s) => (s + 1) as Step)}
-                    disabled={step === 3 && pickedWords.size === 0}
+                    disabled={step === 3 && pickedWords.size < wordsPerTurn}
                     className="px-5 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     {step === 1 ? 'Choose words' : 'Next'}
@@ -703,7 +706,7 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
             )}
           </svg>
       {/* Compact practice card anchored directly over the line just drawn */}
-      {pending && (() => {
+      {pending && wordsPerTurn === 1 && (() => {
         const scale = boardPx / size;
         const [kind, rStr, cStr] = pending.key.split('-');
         const r = Number(rStr);
@@ -767,6 +770,17 @@ export function DotsAndBoxesGame({ mode, onClose }: Props) {
           </div>
         );
       })()}
+      {pending?.card.source && wordsPerTurn > 1 && (
+        <GameWordCard
+          target={{ key: pending.card.word.toLowerCase(), word: pending.card.word, category: categoryForSource(pending.card.source), subId: pending.card.source.subId, groupId: pending.card.source.groupId }}
+          targets={targets.filter((item) => item.source !== null).map(({ word, source }) => ({ key: word.toLowerCase(), word, category: categoryForSource(source!), subId: source!.subId, groupId: source!.groupId }))}
+          wordsPerTurn={wordsPerTurn}
+          onCancel={undoPending}
+          onClose={closeCard}
+          onCorrect={scoreCorrect}
+          onTryAgain={scoreTry}
+        />
+      )}
 
           {/* Win banner, shown on the side so the board stays visible */}
           {gameOver && (

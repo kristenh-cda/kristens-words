@@ -14,6 +14,7 @@ import {
 import { isSelectableCategory } from '@/components/pickerGroups';
 import { r2ImagePaths, applyRememberedStage } from '@/lib/images';
 import { FlashcardImage } from '@/components/FlashcardImage';
+import { GameWordCard, WordsPerTurn } from '@/components/games/GameWordPicker';
 import { formatWordDisplay } from '@/lib/formatters';
 import { MixedModePicker } from '@/components/MixedModePicker';
 import { DataPillWidget } from '@/components/DataPillWidget';
@@ -82,6 +83,7 @@ export function ConnectFourGame({ mode, onClose }: Props) {
   // Wizard state
   const [selectedSourceKeys, setSelectedSourceKeys] = useState<Set<string>>(new Set());
   const [pickedWords, setPickedWords] = useState<Set<string>>(new Set());
+  const [wordsPerTurn, setWordsPerTurn] = useState(1);
 
   // Game state
   const [cells, setCells] = useState<Cell[]>([]);
@@ -105,7 +107,7 @@ export function ConnectFourGame({ mode, onClose }: Props) {
     const out: { word: string; source: SelectableSource }[] = [];
     for (const s of chosenSources) {
       for (const w of s.words) {
-        const key = w.toLowerCase();
+        const key = w.trim().toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
           out.push({ word: w, source: s });
@@ -115,10 +117,9 @@ export function ConnectFourGame({ mode, onClose }: Props) {
     return out;
   }, [chosenSources]);
 
-  // Clear picked words whenever the source selection changes
   useEffect(() => {
-    setPickedWords(new Set());
-  }, [selectedSourceKeys]);
+    setPickedWords(new Set(poolWords.map((item) => item.word)));
+  }, [poolWords]);
 
   // Prefetch all pool images when entering step 2 so previews load fast
   useEffect(() => {
@@ -142,18 +143,8 @@ export function ConnectFourGame({ mode, onClose }: Props) {
   };
 
   // MixedModePicker hands back the full word pool and its sources.
-  const handleDeckSelected = useCallback((words: string[], sources: SelectableSource[]) => {
-    const byWord = new Map<string, SelectableSource>();
-    for (const s of sources) {
-      for (const w of s.words) {
-        if (!byWord.has(w.toLowerCase())) byWord.set(w.toLowerCase(), s);
-      }
-    }
+  const handleDeckSelected = useCallback((_words: string[], sources: SelectableSource[]) => {
     setSelectedSourceKeys(new Set(sources.map((s) => sourceKey(s))));
-    setPickedWords(new Set(words.map((w) => {
-      const source = byWord.get(w.toLowerCase());
-      return source ? `${source.subId}-${source.groupId ?? ''}-${w}` : w;
-    }))); 
     setStep(2);
   }, []);
 
@@ -161,15 +152,9 @@ export function ConnectFourGame({ mode, onClose }: Props) {
     setPickedWords((prev) => {
       const next = new Set(prev);
       if (next.has(word)) next.delete(word);
-      else if (next.size < WORDS_MAX) next.add(word);
+      else next.add(word);
       return next;
     });
-  };
-
-  const randomPick = () => {
-    const shuffled = [...poolWords].sort(() => Math.random() - 0.5);
-    const picks = shuffled.slice(0, WORDS_MAX).map((p) => p.word);
-    setPickedWords(new Set(picks));
   };
 
   const startGame = useCallback(() => {
@@ -330,16 +315,17 @@ export function ConnectFourGame({ mode, onClose }: Props) {
           {/* Step 2: Word selection with preview */}
           {step === 2 && (
             <div className="flex-1 overflow-y-auto px-6 py-4">
+              <WordsPerTurn value={wordsPerTurn} onChange={setWordsPerTurn} />
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="text-sm font-bold text-gray-700">
-                  Pick up to {WORDS_MAX} words <span className="font-normal text-gray-400">({pickedWords.size} selected — words repeat to fill the grid)</span>
+                  Pick words <span className="font-normal text-gray-400">({pickedWords.size} selected — words repeat to fill the grid)</span>
                 </h3>
                 <button
-                  onClick={randomPick}
+                  onClick={() => setPickedWords(pickedWords.size === poolWords.length ? new Set() : new Set(poolWords.map((item) => item.word)))}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100 transition-colors"
                 >
                   <Dices className="w-3.5 h-3.5" />
-                  Random
+                  {pickedWords.size === poolWords.length && poolWords.length > 0 ? 'Unselect all' : 'Select all'}
                 </button>
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
@@ -399,7 +385,7 @@ export function ConnectFourGame({ mode, onClose }: Props) {
               {step === 2 && (
                 <button
                   onClick={startGame}
-                  disabled={pickedWords.size === 0}
+                  disabled={pickedWords.size < wordsPerTurn}
                   className="px-6 py-2.5 rounded-xl bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Begin
@@ -521,7 +507,7 @@ export function ConnectFourGame({ mode, onClose }: Props) {
       )}
 
       {/* Full-screen flashcard overlay for the drop slot */}
-      {overlayCell && overlayCell.word && (
+      {overlayCell && overlayCell.word && wordsPerTurn === 1 && (
         <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden relative">
             <div className="flex-1 min-h-0 aspect-square max-h-[60vh]">
@@ -566,6 +552,16 @@ export function ConnectFourGame({ mode, onClose }: Props) {
             </button>
           </div>
         </div>
+      )}
+      {overlayCell?.word && overlayCell.source && wordsPerTurn > 1 && (
+        <GameWordCard
+          target={{ key: overlayCell.word.toLowerCase(), word: overlayCell.word, category: categoryForSource(overlayCell.source), subId: overlayCell.source.subId, groupId: overlayCell.source.groupId }}
+          targets={poolWords.filter((item) => pickedWords.has(item.word)).map(({ word, source }) => ({ key: word.toLowerCase(), word, category: categoryForSource(source), subId: source.subId, groupId: source.groupId }))}
+          wordsPerTurn={wordsPerTurn}
+          onClose={closeOverlayAndDrop}
+          onCorrect={() => evaluate('correct')}
+          onTryAgain={() => evaluate('try')}
+        />
       )}
     </div>
   );

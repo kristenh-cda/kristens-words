@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Spot the Odd One Out!</title>
+  <title>Odd One Out</title>
   <link rel="stylesheet" href="/spot-the-odd-one-out.css" />
 
   <style>
@@ -474,19 +474,21 @@
       white-space: nowrap;
     }
     html.embedded-game #btn-header-next:not(.hidden) {
-      position: absolute;
-      left: 50%;
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 45;
       display: inline-flex;
-      width: 32px;
-      height: 32px;
+      width: 52px;
+      height: 52px;
       align-items: center;
       justify-content: center;
-      transform: translateX(-50%);
       border: 0;
       border-radius: 50%;
-      background: transparent;
+      background: #16a34a;
       padding: 0;
-      color: #16a34a;
+      color: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
       font-size: 25px;
       font-weight: 800;
       line-height: 1;
@@ -517,11 +519,6 @@
       html.embedded-game #stat-streak-pill {
         padding: 0 2px;
         font-size: 10px;
-      }
-      html.embedded-game #btn-header-next {
-        width: 30px;
-        height: 30px;
-        font-size: 23px;
       }
     }
     html.embedded-game #btn-back-menu {
@@ -685,7 +682,7 @@
           </div>
           <div>
             <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#33294a] leading-tight">
-              Spot the Odd One Out!
+              Odd One Out
             </h1>
             <p class="text-sm sm:text-base font-bold text-[#6b5e82] mt-0.5">
               Pick a cute pack below to start playing — can you spot who's different?
@@ -858,7 +855,6 @@
           </div>
           <div id="game-round-heading" class="flex min-w-0 items-center gap-1.5">
             <span id="game-round-title" aria-live="polite"></span>
-            <button id="btn-header-next" type="button" class="hidden" aria-label="Go to next round">&rarr;</button>
           </div>
         </div>
         <div id="game-header-stats" class="flex items-center gap-2">
@@ -879,6 +875,7 @@
           <button id="btn-sound-game" type="button">Sound</button>
         </div>
       </header>
+      <button id="btn-header-next" type="button" class="hidden" aria-label="Go to next round">&rarr;</button>
 
       <!-- Prompt / Celebration Status Banner -->
       <div id="prompt-area" class="flex flex-col items-center justify-center gap-2 min-h-[54px] px-2">
